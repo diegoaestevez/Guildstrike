@@ -19,6 +19,102 @@ function gameIcono() {
   return icono;
 }
 
+function crearDialogoArbitros() {
+  const dialogo = document.createElement('dialog');
+  dialogo.className = 'referee-dialog';
+  dialogo.setAttribute('aria-labelledby', 'referee-dialog-title');
+
+  const panel = elementoTorneo('section', 'referee-dialog-panel');
+  const encabezado = elementoTorneo('header', 'referee-dialog-header');
+  const titulo = elementoTorneo('h2', '', 'Assign tournament referee');
+  titulo.id = 'referee-dialog-title';
+  const cerrar = elementoTorneo('button', 'referee-dialog-close', '×');
+  cerrar.type = 'button';
+  cerrar.setAttribute('aria-label', 'Close referee assignment');
+  cerrar.addEventListener('click', () => dialogo.close());
+  encabezado.append(titulo, cerrar);
+
+  const actual = elementoTorneo('p', 'referee-current');
+  actual.dataset.refereeCurrent = '';
+  const error = elementoTorneo('p', 'referee-error');
+  error.dataset.refereeError = '';
+  error.setAttribute('role', 'alert');
+  error.setAttribute('aria-live', 'polite');
+  const lista = elementoTorneo('div', 'referee-list');
+  lista.dataset.refereeList = '';
+  panel.append(encabezado, actual, error, lista);
+  dialogo.append(panel);
+  dialogo.addEventListener('click', (event) => {
+    if (event.target === dialogo) dialogo.close();
+  });
+  document.body.append(dialogo);
+  return dialogo;
+}
+
+let dialogoArbitros;
+
+async function abrirAsignacionArbitro(torneo) {
+  if (!dialogoArbitros) dialogoArbitros = crearDialogoArbitros();
+  const actual = dialogoArbitros.querySelector('[data-referee-current]');
+  const error = dialogoArbitros.querySelector('[data-referee-error]');
+  const lista = dialogoArbitros.querySelector('[data-referee-list]');
+  actual.textContent = torneo.arbitroAsignado
+    ? `Currently assigned: ${torneo.arbitroAsignado.nombre}`
+    : 'No referee is assigned to this tournament yet.';
+  error.textContent = '';
+  lista.replaceChildren(elementoTorneo('p', 'referee-empty', 'Loading available referees…'));
+  dialogoArbitros.showModal();
+
+  try {
+    const resultado = await window.GuildstrikeApi.request(
+      `/api/torneos/${encodeURIComponent(torneo.id)}/arbitros-disponibles?usuarioId=${encodeURIComponent(usuarioTorneos.id)}`
+    );
+    actual.textContent = resultado.arbitroAsignado
+      ? `Currently assigned: ${resultado.arbitroAsignado.nombre} · ${resultado.arbitroAsignado.correo}`
+      : 'No referee is assigned to this tournament yet.';
+    lista.replaceChildren();
+    if (!resultado.arbitrosDisponibles.length) {
+      lista.append(elementoTorneo('p', 'referee-empty', 'There are no available referees.'));
+      return;
+    }
+
+    resultado.arbitrosDisponibles.forEach((arbitro) => {
+      const opcion = elementoTorneo('article', 'referee-option');
+      const datos = elementoTorneo('div', 'referee-option-copy');
+      datos.append(
+        elementoTorneo('strong', '', arbitro.nombre),
+        elementoTorneo('span', '', arbitro.correo)
+      );
+      const asignar = elementoTorneo('button', 'referee-assign-button', 'Assign');
+      asignar.type = 'button';
+      asignar.addEventListener('click', async () => {
+        asignar.disabled = true;
+        error.textContent = '';
+        try {
+          await window.GuildstrikeApi.request(
+            `/api/torneos/${encodeURIComponent(torneo.id)}/arbitro`,
+            {
+              method: 'PUT',
+              body: { usuarioId: usuarioTorneos.id, arbitroId: arbitro.id }
+            }
+          );
+          dialogoArbitros.close();
+          mensajeCrearTorneo.textContent = `${arbitro.nombre} assigned to ${torneo.nombre}.`;
+          await cargarTorneos();
+        } catch (requestError) {
+          error.textContent = requestError.message;
+          asignar.disabled = false;
+        }
+      });
+      opcion.append(datos, asignar);
+      lista.append(opcion);
+    });
+  } catch (requestError) {
+    lista.replaceChildren();
+    error.textContent = requestError.message;
+  }
+}
+
 function renderizarTorneo(torneo) {
   const card = elementoTorneo('article', `wide-card${torneo.rondas.length ? ' featured' : ''}`);
   card.append(elementoTorneo('div', 'card-accent'));
@@ -26,11 +122,17 @@ function renderizarTorneo(torneo) {
   const identidad = elementoTorneo('div', 'tournament-identity');
   identidad.append(gameIcono());
   const info = elementoTorneo('div');
-  const estado = elementoTorneo('span', `status ${torneo.estado === 'ACTIVO' ? 'upcoming' : 'live'}`,
-    torneo.estado === 'ACTIVO' ? 'Registration open' : 'In progress');
+  const estadoTorneo = torneo.estado === 'ACTIVO'
+    ? 'Registration open'
+    : torneo.estado === 'FINALIZADO' ? 'Completed' : 'In progress';
+  const estado = elementoTorneo(
+    'span',
+    `status ${torneo.estado === 'ACTIVO' ? 'upcoming' : torneo.estado === 'FINALIZADO' ? 'completed' : 'live'}`,
+    estadoTorneo
+  );
   info.append(
     estado,
-    elementoTorneo('div', 'game-label', 'Guildstrike · Single elimination'),
+    elementoTorneo('div', 'game-label', `${torneo.juego || 'Valorant'} · Single elimination`),
     elementoTorneo('h2', '', torneo.nombre),
     elementoTorneo(
       'p',
@@ -91,6 +193,16 @@ function renderizarTorneo(torneo) {
     cerrar.title = cerrar.disabled ? 'At least four valid teams are required.' : '';
     cerrar.addEventListener('click', () => cerrarInscripciones(torneo.id));
     controles.append(cerrar);
+  }
+  if (usuarioTorneos.rol === 'ADMINISTRADOR' && torneo.estado !== 'FINALIZADO') {
+    const asignarArbitro = elementoTorneo(
+      'button',
+      'open-button referee-manage-button',
+      torneo.arbitroAsignado ? 'Manage referee' : 'Assign referee'
+    );
+    asignarArbitro.type = 'button';
+    asignarArbitro.addEventListener('click', () => abrirAsignacionArbitro(torneo));
+    controles.append(asignarArbitro);
   }
   if (controles.childElementCount) card.append(controles);
   return card;
@@ -194,11 +306,12 @@ if (!usuarioTorneos) {
       event.preventDefault();
       const datos = new FormData(formularioTorneo);
       const nombre = datos.get('nombre');
+      const juego = String(datos.get('juego') || '').trim();
       const tamanoMinimoEquipo = Number(datos.get('tamanoMinimoEquipo'));
       try {
         await window.GuildstrikeApi.request('/api/torneos', {
           method: 'POST',
-          body: { usuarioId: usuarioTorneos.id, nombre, tamanoMinimoEquipo }
+          body: { usuarioId: usuarioTorneos.id, nombre, juego, tamanoMinimoEquipo }
         });
         formularioTorneo.reset();
         mensajeCrearTorneo.textContent = 'Tournament created. All captains have been notified.';

@@ -1,5 +1,7 @@
 const express = require('express');
 const Arbitro = require('../models/Arbitro');
+const Ronda = require('../models/Ronda');
+const TorneoEliminacionSimple = require('../models/TorneoEliminacionSimple');
 const Evidencia = require('../models/Evidencia');
 const EventoPartida = require('../models/EventoPartida');
 const EquipoPersistido = require('../persistence/Equipo');
@@ -17,8 +19,14 @@ const {
   enviarError
 } = require('../services/solicitudUsuario');
 const { crearPartidaDominio, persistirPartidaDominio } = require('../services/partidaPersistencia');
+const { crearEquipoDominio } = require('../services/dominioPersistencia');
+const {
+  notificarEventoPartida,
+  notificacionDto
+} = require('../services/notificacionesAdmin');
 
 const router = express.Router();
+let procesandoVencimientosEvidencia = false;
 const populatePartidas = [
   { path: 'rondas.partidas.equipos', populate: { path: 'capitan', select: 'nombre correo rol' } },
   { path: 'rondas.partidas.marcadoresReportados.capitan', select: 'nombre correo rol' },
@@ -45,18 +53,21 @@ function usuarioDto(usuario) {
   };
 }
 
-function partidaDto(torneo, ronda, partida) {
+function partidaDto(torneo, ronda, partida, limiteEvidenciaMinutos = LIMITE_EVIDENCIA_MINUTOS) {
   return {
     id: partida.id,
     torneo: { id: idDe(torneo), nombre: torneo.nombre },
     ronda: ronda.numero,
-    equipos: (partida.equipos || []).map((equipo) => ({
+    equipos: (partida.equipos || []).map((equipo, indice) => ({
       id: idDe(equipo),
-      nombre: equipo.nombre || '',
+      nombre: partida.nombresEquipos && partida.nombresEquipos[indice]
+        || equipo.nombre
+        || '',
       capitan: usuarioDto(equipo.capitan)
     })),
     fechaProgramada: partida.fechaProgramada,
     fechaFin: partida.fechaFin,
+    limiteEvidenciaMinutos: partida.limiteEvidenciaMinutos || limiteEvidenciaMinutos,
     estado: partida.estado,
     marcadoresReportados: (partida.marcadoresReportados || []).map((reporte) => ({
       capitan: usuarioDto(reporte.capitan),
@@ -152,25 +163,175 @@ async function obtenerConfiguracionEvidencia() {
   };
 }
 
-async function modificarPartida(req, res, contexto, accion) {
+async function modificarPartida(req, res, contexto, accion, notificar) {
   try {
     const { torneo, ronda, documento } = await cargarPartida(req.params.id);
+    if (await resolverVencimientoEvidencia(torneo, ronda, documento)) {
+      throw new ErrorSolicitud(
+        'El plazo venció y la partida ya fue adjudicada al equipo que subió evidencia.',
+        409
+      );
+    }
     const partida = ejecutarReglasDominio(() => crearPartidaDominio(documento));
     const resultado = await accion({ torneo, ronda, documento, partida });
     persistirPartidaDominio(documento, partida);
     await torneo.save();
+    const siguienteRondaGenerada = await generarSiguienteRonda(torneo, ronda);
     await torneo.populate(populatePartidas);
     const partidaActualizada = torneo.rondas
       .find((item) => item.numero === ronda.numero)
       .partidas.find((item) => item.id === documento.id);
+    const notificacion = notificar
+      ? await notificar({ torneo, partida: partidaActualizada })
+      : null;
+    const notificacionCampeon = await notificarCampeonSiProcede(torneo);
+    const { limiteEvidenciaMinutos } = await obtenerConfiguracionEvidencia();
     res.json({
       ok: true,
       ...(resultado || {}),
-      partida: partidaDto(torneo, ronda, partidaActualizada)
+      siguienteRondaGenerada,
+      ...(notificacion ? { notificacion: notificacionDto(notificacion) } : {}),
+      ...(notificacionCampeon
+        ? { notificacionCampeon: notificacionDto(notificacionCampeon) }
+        : {}),
+      partida: partidaDto(torneo, ronda, partidaActualizada, limiteEvidenciaMinutos)
     });
   } catch (error) {
     enviarError(res, error, contexto);
   }
+}
+
+function ambosEquiposSubieronEvidencia(partida) {
+  const equiposConEvidencia = new Set(
+    (partida.evidencias || []).map((registro) => idDe(registro.equipo))
+  );
+  return partida.equipos.every((equipo) => equiposConEvidencia.has(idDe(equipo)));
+}
+
+async function notificarGanadorSiProcede(torneo, partida) {
+  const disputaResuelta = partida.disputa && partida.disputa.estado === 'RESUELTO';
+  const victoriaPorEvidencia = (partida.eventos || []).some(
+    (evento) => evento.tipo === 'VICTORIA_POR_EVIDENCIA'
+  );
+  if (!partida.ganador || partida.disputa && partida.disputa.estado === 'ABIERTO'
+    || (!disputaResuelta && !victoriaPorEvidencia && !ambosEquiposSubieronEvidencia(partida))) {
+    return null;
+  }
+  return notificarEventoPartida({
+    torneo,
+    partida,
+    tipo: 'PARTIDA_GANADOR',
+    contenido: `Ganó ${partida.ganador.nombre} y avanza a siguiente ronda.`
+  });
+}
+
+function fechaLimiteEvidencia(partida, limiteEvidenciaMinutos) {
+  if (!partida.fechaFin) return null;
+  const limite = partida.limiteEvidenciaMinutos || limiteEvidenciaMinutos;
+  return new Date(partida.fechaFin).getTime() + limite * 60 * 1000;
+}
+
+async function resolverVencimientoEvidencia(torneo, ronda, documento, ahora = Date.now()) {
+  if (!documento.fechaFin || documento.ganador
+    || !['EN_CURSO', 'FINALIZADA'].includes(documento.estado)
+    || documento.disputa && documento.disputa.estado === 'ABIERTO') {
+    return false;
+  }
+  const reglas = await obtenerConfiguracionEvidencia();
+  if (ahora < fechaLimiteEvidencia(documento, reglas.limiteEvidenciaMinutos)) return false;
+  const equiposConEvidencia = new Set(
+    (documento.evidencias || []).map((registro) => idDe(registro.equipo))
+  );
+  if (equiposConEvidencia.size !== 1) return false;
+
+  const partida = ejecutarReglasDominio(() => crearPartidaDominio(documento));
+  const idGanador = equiposConEvidencia.values().next().value;
+  const ganador = partida.equipos.find((equipo) => equipo.id === idGanador);
+  ejecutarReglasDominio(() => partida.adjudicarVictoriaPorEvidencia(ganador));
+  persistirPartidaDominio(documento, partida);
+  await torneo.save();
+  await generarSiguienteRonda(torneo, ronda);
+  await torneo.populate(populatePartidas);
+  const partidaActualizada = torneo.rondas
+    .find((item) => item.numero === ronda.numero)
+    .partidas.find((item) => item.id === documento.id);
+  await notificarGanadorSiProcede(torneo, partidaActualizada);
+  await notificarCampeonSiProcede(torneo);
+  return true;
+}
+
+async function notificarCampeonSiProcede(torneo) {
+  if (torneo.estado !== 'FINALIZADO') return null;
+  const ultimaRonda = torneo.rondas[torneo.rondas.length - 1];
+  const final = ultimaRonda && ultimaRonda.partidas.find((partida) => partida.ganador);
+  if (!final) return null;
+  return notificarEventoPartida({
+    torneo,
+    partida: final,
+    tipo: 'TORNEO_CAMPEON',
+    contenido: `Campeón del torneo ${torneo.nombre}: ${final.ganador.nombre}.`
+  });
+}
+
+async function generarSiguienteRonda(torneo, ronda) {
+  const ultimaRonda = torneo.rondas[torneo.rondas.length - 1];
+  if (ultimaRonda !== ronda
+    || !ronda.partidas.length
+    || ronda.partidas.some((partida) => !['FINALIZADA', 'AUDITADA'].includes(partida.estado))) {
+    return false;
+  }
+
+  const equiposSiguientes = ronda.partidas.map((partida) => partida.ganador).filter(Boolean);
+  if (ronda.paseAutomatico) equiposSiguientes.push(ronda.paseAutomatico);
+  if (equiposSiguientes.length !== ronda.partidas.length + (ronda.paseAutomatico ? 1 : 0)) {
+    throw new ErrorSolicitud('No se puede avanzar la ronda: falta determinar el ganador de una partida.', 409);
+  }
+  if (equiposSiguientes.length === 1) {
+    torneo.estado = 'FINALIZADO';
+    torneo.campeon = idDe(equiposSiguientes[0]);
+    torneo.campeonNombre = equiposSiguientes[0].nombre || null;
+    torneo.finalizadoEn = new Date();
+    torneo.equiposHistoricos = torneo.equipos.map(idDe);
+    torneo.equipos = [];
+    if (torneo.arbitroAsignado) {
+      torneo.arbitroHistorico = idDe(torneo.arbitroAsignado);
+      torneo.arbitroAsignado = null;
+    }
+    await torneo.save();
+    return false;
+  }
+  if (equiposSiguientes.length === 0) return false;
+
+  const idsEquipos = equiposSiguientes.map(idDe);
+  const documentosEquipos = await EquipoPersistido.find({ _id: { $in: idsEquipos } })
+    .populate('capitan');
+  if (documentosEquipos.length !== idsEquipos.length) {
+    throw new ErrorSolicitud('No se pudieron cargar todos los equipos clasificados.', 409);
+  }
+
+  const equiposPorId = new Map(documentosEquipos.map((equipo) => [String(equipo._id), equipo]));
+  const equiposDominio = idsEquipos.map((id) => (
+    ejecutarReglasDominio(() => crearEquipoDominio(equiposPorId.get(id)))
+  ));
+  const torneoDominio = new TorneoEliminacionSimple(String(torneo._id), torneo.nombre);
+  torneoDominio.estado = torneo.estado;
+  torneoDominio.equipos = equiposDominio;
+  const rondaDominio = new Ronda(ronda.numero + 1);
+  ejecutarReglasDominio(() => torneoDominio.armarEmparejamientos(rondaDominio, equiposDominio));
+
+  torneo.rondas.push({
+    numero: rondaDominio.numero,
+    partidas: rondaDominio.partidas.map((partida) => ({
+      id: partida.id,
+      equipos: partida.equipos.map((equipo) => equipo.id),
+      nombresEquipos: partida.equipos.map((equipo) => equipo.nombre),
+      fechaProgramada: partida.fechaProgramada,
+      estado: partida.estado
+    })),
+    paseAutomatico: rondaDominio.paseAutomatico ? rondaDominio.paseAutomatico.id : null
+  });
+  await torneo.save();
+  return true;
 }
 
 router.get('/', async (req, res) => {
@@ -179,22 +340,29 @@ router.get('/', async (req, res) => {
       .populate(populatePartidas)
       .sort({ createdAt: -1 });
     let equipoIds = null;
+    let arbitroId = null;
     if (req.query.usuarioId) {
       const usuario = await obtenerUsuario(req, null);
       if (usuario.rol === 'CAPITAN') {
         const equipos = await EquipoPersistido.find({ capitan: usuario._id }).select('_id');
         equipoIds = new Set(equipos.map((equipo) => String(equipo._id)));
+      } else if (usuario.rol === 'ARBITRO') {
+        arbitroId = idDe(usuario);
       }
     }
 
     const historial = req.query.historial === 'true';
+    const { limiteEvidenciaMinutos } = await obtenerConfiguracionEvidencia();
     const partidas = [];
     torneos.forEach((torneo) => {
       torneo.rondas.forEach((ronda) => {
         ronda.partidas.forEach((partida) => {
           if (historial && !['FINALIZADA', 'AUDITADA'].includes(partida.estado)) return;
           if (equipoIds && !partida.equipos.some((equipo) => equipoIds.has(idDe(equipo)))) return;
-          partidas.push(partidaDto(torneo, ronda, partida));
+          if (arbitroId
+            && idDe(torneo.arbitroAsignado) !== arbitroId
+            && idDe(torneo.arbitroHistorico) !== arbitroId) return;
+          partidas.push(partidaDto(torneo, ronda, partida, limiteEvidenciaMinutos));
         });
       });
     });
@@ -207,9 +375,42 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
   try {
     const { torneo, ronda, documento } = await cargarPartida(req.params.id);
-    res.json({ ok: true, partida: partidaDto(torneo, ronda, documento) });
+    const { limiteEvidenciaMinutos } = await obtenerConfiguracionEvidencia();
+    res.json({
+      ok: true,
+      partida: partidaDto(torneo, ronda, documento, limiteEvidenciaMinutos)
+    });
   } catch (error) {
     enviarError(res, error, 'Error al consultar partida');
+  }
+});
+
+router.get('/:id/evidencias', async (req, res) => {
+  try {
+    const usuario = await obtenerUsuario(req, ['ARBITRO']);
+    const { torneo, documento } = await cargarPartida(req.params.id);
+    if (idDe(torneo.arbitroAsignado) !== idDe(usuario)) {
+      throw new ErrorSolicitud('Solo el árbitro asignado puede revisar estas evidencias.', 403);
+    }
+    if (!documento.disputa) {
+      throw new ErrorSolicitud('Las evidencias detalladas solo están disponibles para partidas con disputa.', 409);
+    }
+    res.json({
+      ok: true,
+      evidencias: (documento.evidencias || []).map((registro) => ({
+        equipo: {
+          id: idDe(registro.equipo),
+          nombre: registro.equipo.nombre || ''
+        },
+        nombre: registro.evidencia.nombre,
+        tipo: registro.evidencia.tipo,
+        tamanoBytes: registro.evidencia.tamanoBytes,
+        fechaCarga: registro.evidencia.fechaCarga,
+        contenido: registro.evidencia.contenido
+      }))
+    });
+  } catch (error) {
+    enviarError(res, error, 'Error al consultar evidencias');
   }
 });
 
@@ -218,20 +419,35 @@ router.post('/:id/iniciar', async (req, res) => {
     const usuario = await obtenerUsuario(req, ['CAPITAN']);
     await obtenerCapitanParticipante(usuario, documento, partida);
     ejecutarReglasDominio(() => partida.iniciar());
-  });
+  }, ({ torneo, partida }) => notificarEventoPartida({
+    torneo,
+    partida,
+    tipo: 'PARTIDA_INICIADA',
+    contenido: `Comenzó partida de ${partida.equipos.map((equipo) => equipo.nombre).join(' vs ')}.`
+  }));
 });
 
 router.post('/:id/finalizar', async (req, res) => {
   await modificarPartida(req, res, 'Error al finalizar partida', async ({ documento, partida }) => {
     const usuario = await obtenerUsuario(req, ['CAPITAN']);
+    if (documento.estado !== 'EN_CURSO' || documento.fechaFin) {
+      throw new ErrorSolicitud('Primero inicia la partida; después podrás finalizarla una sola vez.', 409);
+    }
     const capitan = await obtenerCapitanParticipante(usuario, documento, partida);
+    const reglas = await obtenerConfiguracionEvidencia();
+    documento.limiteEvidenciaMinutos = reglas.limiteEvidenciaMinutos;
     ejecutarReglasDominio(() => partida.finalizarJuego());
     partida.eventos.push(new EventoPartida(
       'PARTIDA_FINALIZADA',
       capitan,
       'La partida finalizó'
     ));
-  });
+  }, ({ torneo, partida }) => notificarEventoPartida({
+    torneo,
+    partida,
+    tipo: 'PARTIDA_FINALIZADA',
+    contenido: `Finalizó partida ${partida.equipos.map((equipo) => equipo.nombre).join(' vs ')}.`
+  }));
 });
 
 router.post('/:id/evidencias', async (req, res) => {
@@ -254,31 +470,55 @@ router.post('/:id/evidencias', async (req, res) => {
       contenido
     }));
     const reglas = await obtenerConfiguracionEvidencia();
+    const fechaLimite = fechaLimiteEvidencia(documento, reglas.limiteEvidenciaMinutos);
+    const equiposConEvidencia = new Set(
+      (documento.evidencias || []).map((registro) => idDe(registro.equipo))
+    );
+    const cargaExtendida = Date.now() > fechaLimite && equiposConEvidencia.size === 0;
+    if (Date.now() > fechaLimite && !cargaExtendida) {
+      throw new ErrorSolicitud('El plazo de evidencia venció y la partida ya fue adjudicada.', 409);
+    }
+    if (cargaExtendida) reglas.permitirCargaExtendida = true;
     ejecutarReglasDominio(() => partida.agregarEvidencia(
       capitanDocumento,
       { equipo: capitanDocumento.equipo, evidencia },
       reglas
     ));
-  });
+    if (cargaExtendida) {
+      ejecutarReglasDominio(() => partida.adjudicarVictoriaPorEvidencia(capitanDocumento.equipo));
+    }
+  }, ({ torneo, partida }) => notificarGanadorSiProcede(torneo, partida));
 });
 
 router.post('/:id/resultado', async (req, res) => {
   await modificarPartida(req, res, 'Error al reportar resultado', async ({ documento, partida }) => {
     const usuario = await obtenerUsuario(req, ['CAPITAN']);
+    if (!documento.fechaFin) {
+      throw new ErrorSolicitud('Finaliza la partida antes de reportar el marcador.', 409);
+    }
     const capitanDocumento = await obtenerCapitanParticipante(usuario, documento, partida);
+    if (!partida.evidencias.some((registro) => registro.equipo === capitanDocumento.equipo)) {
+      throw new ErrorSolicitud('Sube evidencia de tu equipo antes de reportar el marcador.', 409);
+    }
     const { marcadorPropio, marcadorRival } = req.body || {};
     ejecutarReglasDominio(() => partida.registrarResultado(
       capitanDocumento,
       marcadorPropio,
       marcadorRival
     ));
-  });
+  }, ({ torneo, partida }) => notificarGanadorSiProcede(torneo, partida));
 });
 
 router.post('/:id/disputa', async (req, res) => {
   await modificarPartida(req, res, 'Error al abrir disputa', async ({ documento, partida }) => {
     const usuario = await obtenerUsuario(req, ['CAPITAN']);
+    if (!documento.fechaFin) {
+      throw new ErrorSolicitud('Finaliza la partida antes de abrir una disputa.', 409);
+    }
     const capitanDocumento = await obtenerCapitanParticipante(usuario, documento, partida);
+    if (!partida.evidencias.some((registro) => registro.equipo === capitanDocumento.equipo)) {
+      throw new ErrorSolicitud('Sube evidencia de tu equipo antes de abrir una disputa.', 409);
+    }
     const motivo = req.body && req.body.motivo;
     if (typeof motivo !== 'string' || !motivo.trim()) {
       throw new ErrorSolicitud('Describe el motivo de la disputa.', 400);
@@ -288,8 +528,11 @@ router.post('/:id/disputa', async (req, res) => {
 });
 
 router.post('/:id/dictamen', async (req, res) => {
-  await modificarPartida(req, res, 'Error al emitir dictamen', async ({ documento, partida }) => {
+  await modificarPartida(req, res, 'Error al emitir dictamen', async ({ torneo, documento, partida }) => {
     const usuario = await obtenerUsuario(req, ['ARBITRO']);
+    if (idDe(torneo.arbitroAsignado) !== idDe(usuario)) {
+      throw new ErrorSolicitud('Solo el árbitro asignado a este torneo puede emitir dictámenes.', 403);
+    }
     if (!partida.disputa) throw new ErrorSolicitud('La partida no tiene una disputa abierta.', 409);
     const { equipoGanadorId, justificacion } = req.body || {};
     const ganador = partida.equipos.find((equipo) => equipo.id === equipoGanadorId);
@@ -299,7 +542,30 @@ router.post('/:id/dictamen', async (req, res) => {
     const arbitro = new Arbitro(String(usuario._id), usuario.nombre, usuario.correo);
     ejecutarReglasDominio(() => arbitro.asignarDisputa(partida.disputa));
     ejecutarReglasDominio(() => partida.disputa.resolver(arbitro, ganador, justificacion.trim()));
-  });
+  }, ({ torneo, partida }) => notificarGanadorSiProcede(torneo, partida));
 });
+
+async function procesarVencimientos() {
+  if (procesandoVencimientosEvidencia) return;
+  procesandoVencimientosEvidencia = true;
+  try {
+    const torneos = await TorneoPersistido.find({ estado: 'EN_CURSO' }).populate(populatePartidas);
+    for (const torneo of torneos) {
+      for (const ronda of torneo.rondas) {
+        for (const partida of ronda.partidas) {
+          try {
+            await resolverVencimientoEvidencia(torneo, ronda, partida);
+          } catch (error) {
+            console.error(`Error al resolver evidencia vencida en ${partida.id}:`, error);
+          }
+        }
+      }
+    }
+  } finally {
+    procesandoVencimientosEvidencia = false;
+  }
+}
+
+router.procesarVencimientosEvidencia = procesarVencimientos;
 
 module.exports = router;

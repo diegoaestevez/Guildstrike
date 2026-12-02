@@ -54,6 +54,126 @@
     )).join(' · ');
   }
 
+  function fechaLimiteEvidencia(match) {
+    if (!match.fechaFin) return null;
+    const limiteMinutos = Number(match.limiteEvidenciaMinutos) || 5;
+    return new Date(match.fechaFin).getTime() + limiteMinutos * 60 * 1000;
+  }
+
+  function actualizarTemporizadoresEvidencia() {
+    document.querySelectorAll('[data-evidence-deadline]').forEach((temporizador) => {
+      const restante = Number(temporizador.dataset.evidenceDeadline) - Date.now();
+      const segundos = Math.max(0, Math.ceil(restante / 1000));
+      const minutos = Math.floor(segundos / 60);
+      const restoSegundos = String(segundos % 60).padStart(2, '0');
+      const extension = temporizador.dataset.evidenceExtended === 'true';
+      temporizador.textContent = restante > 0
+        ? `${minutos}:${restoSegundos} remaining`
+        : extension ? 'Extended · first upload wins' : 'Evidence window closed';
+      temporizador.classList.toggle('expired', restante <= 0);
+      const panel = temporizador.closest('.match-evidence-panel');
+      if (panel) {
+        panel.querySelectorAll('[data-evidence-upload]').forEach((control) => {
+          control.disabled = control.dataset.evidenceSubmitted === 'true'
+            || (restante <= 0 && !extension);
+        });
+      }
+    });
+  }
+
+  window.setInterval(actualizarTemporizadoresEvidencia, 1000);
+
+  function agregarPanelEvidencia(contenedor, match, equipo, alActualizar) {
+    const panel = elemento('section', 'match-evidence-panel');
+    const encabezado = elemento('div', 'match-evidence-heading');
+    encabezado.append(elemento('strong', '', 'Evidence window'));
+    const fechaLimite = fechaLimiteEvidencia(match);
+    panel.append(
+      encabezado,
+      elemento(
+        'p',
+        'match-evidence-copy',
+        `Each team has ${Number(match.limiteEvidenciaMinutos) || 5} minutes after the match ends. Your timer stops after your first upload.`
+      )
+    );
+
+    const equiposConEvidencia = new Set(
+      match.evidencias.map((evidencia) => evidencia.equipo.id)
+    );
+    const estadoEvidencias = elemento('div', 'match-evidence-status');
+    match.equipos.forEach((equipoPartida) => {
+      const recibida = equiposConEvidencia.has(equipoPartida.id);
+      const fila = elemento('div', 'match-evidence-team-status');
+      fila.append(elemento(
+        'span',
+        recibida ? 'evidence-received' : '',
+        `${equipoPartida.nombre}: ${recibida ? 'evidence received · timer stopped' : 'waiting for evidence'}`
+      ));
+      if (!recibida) {
+        const temporizador = elemento('time', 'match-evidence-countdown');
+        temporizador.dataset.evidenceDeadline = String(fechaLimite);
+        temporizador.dataset.evidenceExtended = String(equiposConEvidencia.size === 0);
+        temporizador.dateTime = new Date(fechaLimite).toISOString();
+        fila.append(temporizador);
+      }
+      estadoEvidencias.append(fila);
+    });
+    panel.append(estadoEvidencias);
+
+    if (match.disputa && match.disputa.estado === 'ABIERTO') {
+      panel.append(elemento(
+        'p',
+        'match-evidence-copy',
+        'The winner will be announced after the referee resolves the dispute.'
+      ));
+    } else {
+      panel.append(elemento(
+        'p',
+        'match-evidence-copy',
+        'The winner will be announced after both teams submit evidence and the scores match.'
+      ));
+    }
+
+    const archivo = elemento('input', 'match-file');
+    archivo.type = 'file';
+    archivo.accept = 'image/png,image/jpeg';
+    archivo.setAttribute('aria-label', `Evidence image for ${equipo.nombre}`);
+    archivo.dataset.evidenceUpload = '';
+    const miEvidencia = equiposConEvidencia.has(equipo.id);
+    archivo.dataset.evidenceSubmitted = String(miEvidencia);
+    archivo.disabled = miEvidencia;
+    const cargar = botonAccion('Upload evidence', async () => {
+      const file = archivo.files[0];
+      if (!file) throw new Error('Choose a PNG or JPG image first.');
+      if (file.size > 5 * 1024 * 1024) throw new Error('Evidence files must be 5 MB or smaller.');
+      if (!['image/png', 'image/jpeg'].includes(file.type)) {
+        throw new Error('Evidence must be a PNG or JPG image.');
+      }
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('The evidence file could not be read.'));
+        reader.readAsDataURL(file);
+      });
+      await post(match, 'evidencias', {
+        nombre: file.name,
+        tipo: file.type,
+        tamanoBytes: file.size,
+        contenido: String(dataUrl).split(',')[1]
+      });
+      await alActualizar();
+    });
+    cargar.dataset.evidenceUpload = '';
+    cargar.dataset.evidenceSubmitted = String(miEvidencia);
+    cargar.disabled = miEvidencia;
+    if (miEvidencia) cargar.textContent = 'Evidence submitted';
+    const controles = elemento('div', 'match-evidence-controls');
+    controles.append(archivo, cargar);
+    panel.append(controles);
+    contenedor.append(panel);
+    actualizarTemporizadoresEvidencia();
+  }
+
   function agregarFormulario(contenedor, titulo, campos, etiquetaBoton, enviar, alActualizar) {
     const formulario = elemento('form', 'match-action-form');
     formulario.append(elemento('strong', '', titulo));
@@ -92,46 +212,39 @@
     const yaReporto = match.marcadoresReportados.some((reporte) => reporte.capitan.id === usuario.id);
 
     if (match.estado === 'PROGRAMADA') {
+      contenedor.append(elemento('p', 'match-phase-note', 'Step 1: start the match to enable match actions.'));
       contenedor.append(botonAccion('Start match', async () => {
         await post(match, 'iniciar', {});
         await alActualizar();
       }));
+      return;
     }
-    if (!match.fechaFin && ['PROGRAMADA', 'EN_CURSO'].includes(match.estado)) {
+    if (match.estado === 'EN_CURSO' && !match.fechaFin) {
+      contenedor.append(elemento('p', 'match-phase-note', 'Step 2: finish the game to open the evidence window.'));
       contenedor.append(botonAccion('Finish game', async () => {
         await post(match, 'finalizar', {});
         await alActualizar();
       }));
+      return;
     }
-    if (match.fechaFin && !terminado) {
-      const archivo = elemento('input', 'match-file');
-      archivo.type = 'file';
-      archivo.accept = 'image/png,image/jpeg';
-      archivo.setAttribute('aria-label', 'Evidence image');
-      contenedor.append(archivo);
-      contenedor.append(botonAccion('Upload evidence', async () => {
-        const file = archivo.files[0];
-        if (!file) throw new Error('Choose a PNG or JPG image first.');
-        if (file.size > 5 * 1024 * 1024) throw new Error('Evidence files must be 5 MB or smaller.');
-        if (!['image/png', 'image/jpeg'].includes(file.type)) {
-          throw new Error('Evidence must be a PNG or JPG image.');
-        }
-        const dataUrl = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = () => reject(new Error('The evidence file could not be read.'));
-          reader.readAsDataURL(file);
-        });
-        await post(match, 'evidencias', {
-          nombre: file.name,
-          tipo: file.type,
-          tamanoBytes: file.size,
-          contenido: String(dataUrl).split(',')[1]
-        });
-        await alActualizar();
-      }));
+    if (!match.fechaFin) return;
+
+    const equiposConEvidencia = new Set(match.evidencias.map((evidencia) => evidencia.equipo.id));
+    const deadline = fechaLimiteEvidencia(match);
+    const evidenciaAbierta = match.estado !== 'AUDITADA'
+      && !match.ganador
+      && (deadline > Date.now() || equiposConEvidencia.size === 0);
+    if (evidenciaAbierta) {
+      agregarPanelEvidencia(contenedor, match, equipo, alActualizar);
+    } else {
+      contenedor.append(elemento('p', 'match-phase-note', 'The evidence upload window is closed.'));
     }
-    if (!terminado && !yaReporto) {
+
+    const miEvidencia = equiposConEvidencia.has(equipo.id);
+    if (!terminado && !miEvidencia) {
+      contenedor.append(elemento('p', 'match-phase-note', 'Upload your team evidence before reporting a score or opening a dispute.'));
+    }
+    if (!terminado && !yaReporto && miEvidencia) {
       agregarFormulario(
         contenedor,
         `Report score for ${equipo.nombre}`,
@@ -147,7 +260,7 @@
         alActualizar
       );
     }
-    if (!terminado && !match.disputa) {
+    if (!terminado && !match.disputa && miEvidencia) {
       agregarFormulario(
         contenedor,
         'Open a dispute',
@@ -160,7 +273,41 @@
   }
 
   function agregarAccionesArbitro(contenedor, match, alActualizar) {
-    if (!match.disputa || match.disputa.estado !== 'ABIERTO') return;
+    if (!match.disputa) return;
+    const evidenceReview = elemento('section', 'match-referee-evidence');
+    const evidenceButton = elemento('button', 'match-action-button', 'Review submitted evidence');
+    evidenceButton.type = 'button';
+    const evidenceList = elemento('div', 'match-referee-evidence-list');
+    evidenceButton.addEventListener('click', async () => {
+      evidenceButton.disabled = true;
+      evidenceList.replaceChildren();
+      try {
+        const response = await window.GuildstrikeApi.request(
+          `/api/partidas/${encodeURIComponent(match.id)}/evidencias?usuarioId=${encodeURIComponent(usuario.id)}`
+        );
+        if (!response.evidencias.length) {
+          evidenceList.append(elemento('p', 'match-action-message', 'No evidence has been submitted.'));
+        }
+        response.evidencias.forEach((evidencia) => {
+          const figure = elemento('figure', 'match-referee-evidence-item');
+          const image = elemento('img', 'match-referee-evidence-image');
+          image.src = `data:${evidencia.tipo};base64,${evidencia.contenido}`;
+          image.alt = `${evidencia.nombre} submitted by ${evidencia.equipo.nombre}`;
+          figure.append(
+            image,
+            elemento('figcaption', '', `${evidencia.equipo.nombre} · ${evidencia.nombre}`)
+          );
+          evidenceList.append(figure);
+        });
+      } catch (error) {
+        evidenceList.append(elemento('p', 'match-action-message', error.message));
+      } finally {
+        evidenceButton.disabled = false;
+      }
+    });
+    evidenceReview.append(evidenceButton, evidenceList);
+    contenedor.append(evidenceReview);
+    if (match.disputa.estado !== 'ABIERTO') return;
     const winner = elemento('label', 'match-form-field');
     winner.append(elemento('span', '', 'Award the win to'));
     const select = elemento('select');
@@ -191,9 +338,12 @@
   function render(match, alActualizar) {
     const tarjeta = elemento('article', 'match-workflow');
     const encabezado = elemento('div', 'match-workflow-heading');
+    const estadoVisible = match.estado === 'EN_CURSO' && match.fechaFin
+      ? 'finished · reports open'
+      : match.estado.replaceAll('_', ' ').toLowerCase();
     encabezado.append(
       elemento('strong', '', `${match.torneo.nombre} · Round ${match.ronda} · Match ${match.id}`),
-      elemento('span', `match-state ${match.estado.toLowerCase()}`, match.estado.replaceAll('_', ' '))
+      elemento('span', `match-state ${match.estado.toLowerCase()}`, estadoVisible)
     );
     tarjeta.append(encabezado);
 
@@ -250,7 +400,16 @@
     try {
       const query = usuario ? `?usuarioId=${encodeURIComponent(usuario.id)}` : '';
       const response = await window.GuildstrikeApi.request(`/api/partidas${query}`);
-      const partidas = response.partidas.filter((partida) => estadosActivos.includes(partida.estado));
+      const partidas = response.partidas.filter((partida) => {
+        if (estadosActivos.includes(partida.estado)) return true;
+        if (partida.estado !== 'FINALIZADA' || !partida.fechaFin) return false;
+        const equiposConEvidencia = new Set(
+          partida.evidencias.map((evidencia) => evidencia.equipo.id)
+        );
+        return !partida.ganador
+          && (!partida.equipos.every((equipo) => equiposConEvidencia.has(equipo.id))
+            || equiposConEvidencia.size === 0);
+      });
       if (!partidas.length) {
         container.append(elemento('p', 'match-empty', 'There are no active matches for this account.'));
         return;

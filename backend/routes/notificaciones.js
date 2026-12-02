@@ -3,7 +3,9 @@ const mongoose = require('mongoose');
 const Integrante = require('../models/Integrante');
 const EquipoPersistido = require('../persistence/Equipo');
 const NotificacionUsuario = require('../persistence/NotificacionUsuario');
+const TorneoPersistido = require('../persistence/Torneo');
 const { crearEquipoDominio } = require('../services/dominioPersistencia');
+const { validarInscripcionEquipo } = require('../services/validarInscripcionTorneo');
 const {
   ErrorSolicitud,
   obtenerUsuario,
@@ -116,6 +118,29 @@ router.post('/:id/aceptar', async (req, res) => {
       if (equipoDocumento.integrantes.length + 1 >= tamanoMaximo) {
         throw new ErrorSolicitud('El equipo ya alcanzó el tamaño seleccionado.', 409);
       }
+
+      const torneosActivos = await TorneoPersistido.find({
+        estado: { $in: ['ACTIVO', 'EN_CURSO'] },
+        equipos: equipoDocumento._id
+      }).session(sesion);
+      for (const torneo of torneosActivos) {
+        await TorneoPersistido.updateOne(
+          { _id: torneo._id },
+          { $inc: { rosterRevision: 1 } },
+          { session: sesion }
+        );
+        const equiposRivales = await EquipoPersistido.find({
+          _id: { $in: torneo.equipos.filter(
+            (id) => String(id) !== String(equipoDocumento._id)
+          ) }
+        }).populate('capitan', 'nombre correo').session(sesion);
+        ejecutarReglasDominio(() => validarInscripcionEquipo(
+          equipoDocumento,
+          equiposRivales,
+          torneo.juego || 'Valorant'
+        ));
+      }
+
       const equipoDominio = ejecutarReglasDominio(() => crearEquipoDominio(equipoDocumento));
       const integrante = new Integrante(String(usuario._id), usuario.nombre, usuario.correo);
       ejecutarReglasDominio(() => equipoDominio.agregarIntegrante(integrante));

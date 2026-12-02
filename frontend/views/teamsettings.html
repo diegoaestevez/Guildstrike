@@ -173,14 +173,27 @@
                     <input type="text" name="team-name" value="Inferno X" maxlength="40" required />
                     <small>Displayed on tournaments, brackets and match cards.</small>
                   </label>
-                  <div class="locked-field">
+                  <label class="field game-field">
                     <span>Enrolled game</span>
-                    <div>
+                    <div class="game-input-wrap">
                       <b class="game-mark">V</b>
-                      <strong>Valorant</strong>
-                      <small>5v5</small>
+                      <input
+                        type="text"
+                        name="team-game"
+                        maxlength="60"
+                        autocomplete="off"
+                        placeholder="Enter the game name"
+                        required
+                      />
                     </div>
-                  </div>
+                    <small>Must match the tournament game to register.</small>
+                  </label>
+                  <p
+                    class="identity-lock-message"
+                    data-identity-lock-message
+                    role="status"
+                    aria-live="polite"
+                  ></p>
                   <div class="form-actions">
                     <a href="./team.html">Cancel</a>
                     <button type="submit">

@@ -11,6 +11,7 @@ const FalloNotificacionSchema = new mongoose.Schema(
 const NotificacionPersistidaSchema = new mongoose.Schema(
   {
     partidaId: { type: String, required: true, index: true },
+    claveEvento: { type: String, default: null },
     torneo: { type: mongoose.Schema.Types.ObjectId, ref: 'TorneoPersistido', required: true },
     destinatarios: { type: [String], default: [] },
     tipo: { type: String, required: true },
@@ -30,6 +31,10 @@ const NotificacionPersistidaSchema = new mongoose.Schema(
 );
 
 NotificacionPersistidaSchema.index({ createdAt: -1 });
+NotificacionPersistidaSchema.index(
+  { torneo: 1, partidaId: 1, claveEvento: 1 },
+  { unique: true, partialFilterExpression: { claveEvento: { $type: 'string' } } }
+);
 
 module.exports = mongoose.models.NotificacionPersistida
   || mongoose.model('NotificacionPersistida', NotificacionPersistidaSchema);

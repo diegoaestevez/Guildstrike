@@ -14,10 +14,19 @@ function renderizarTorneoHistoria(torneo, finalizadas) {
   const identidad = nodoHistoria('div', 'tournament-identity');
   identidad.append(nodoHistoria('div', 'game-icon valorant', 'GS'));
   const detalles = nodoHistoria('div');
+  const resumen = [
+    `${finalizadas} of ${torneo.rondas.reduce((sum, ronda) => sum + ronda.partidas.length, 0)} matches finalized`,
+    `Tournament status: ${torneo.estado.replaceAll('_', ' ')}`
+  ];
+  if (torneo.campeon) resumen.push(`Champion: ${torneo.campeon.nombre}`);
+  if (torneo.arbitroHistorico) resumen.push(`Referee: ${torneo.arbitroHistorico.nombre}`);
+  if (torneo.finalizadoEn) {
+    resumen.push(`Completed ${new Date(torneo.finalizadoEn).toLocaleString()}`);
+  }
   detalles.append(
     nodoHistoria('span', 'game-label', 'Guildstrike · Single elimination'),
     nodoHistoria('h2', '', torneo.nombre),
-    nodoHistoria('p', '', `${finalizadas} of ${torneo.rondas.reduce((sum, ronda) => sum + ronda.partidas.length, 0)} matches finalized · Tournament status: ${torneo.estado.replaceAll('_', ' ')}`)
+    nodoHistoria('p', '', resumen.join(' · '))
   );
   identidad.append(detalles);
   const enlace = nodoHistoria('a', 'open-button', 'View bracket');

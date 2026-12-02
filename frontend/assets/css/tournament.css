@@ -1,5 +1,10 @@
 @import url("./dashboard.css");
 
+.status.completed {
+  background: var(--surface-3);
+  color: var(--muted);
+}
+
 .tournament-page {
   padding-top: 40px;
   padding-bottom: 54px;
@@ -149,6 +154,135 @@
   cursor: pointer;
 }
 .tournament-controls button:disabled { cursor: not-allowed; opacity: .5; }
+.tournament-controls .referee-manage-button {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+.tournament-controls .referee-manage-button:hover {
+  border-color: var(--orange);
+  color: var(--orange);
+}
+
+.referee-dialog {
+  width: min(520px, calc(100vw - 28px));
+  max-width: none;
+  max-height: min(82vh, 680px);
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.referee-dialog::backdrop {
+  background: rgb(0 0 0 / 75%);
+  backdrop-filter: blur(3px);
+}
+
+.referee-dialog-panel {
+  padding: 20px;
+}
+
+.referee-dialog-header {
+  position: sticky;
+  z-index: 1;
+  top: -20px;
+  margin: -20px -20px 14px;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.referee-dialog-header h2 {
+  margin: 0;
+  font: 800 24px/1 var(--heading);
+  text-transform: uppercase;
+}
+
+.referee-dialog-close {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 23px;
+  cursor: pointer;
+}
+
+.referee-current,
+.referee-empty,
+.referee-error {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.referee-error:not(:empty) {
+  margin-top: 10px;
+  color: #ff7777;
+}
+
+.referee-list {
+  margin-top: 12px;
+  display: grid;
+  gap: 8px;
+}
+
+.referee-option {
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.referee-option-copy {
+  min-width: 0;
+  display: grid;
+  gap: 4px;
+}
+
+.referee-option-copy strong {
+  overflow: hidden;
+  font-size: 11px;
+  text-overflow: ellipsis;
+}
+
+.referee-option-copy span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 9px;
+  text-overflow: ellipsis;
+}
+
+.referee-assign-button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--orange);
+  background: var(--orange);
+  color: #fff;
+  font-size: 8px;
+  font-weight: 800;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.referee-assign-button:hover:not(:disabled) {
+  background: var(--orange-bright);
+}
+
+.referee-assign-button:disabled {
+  cursor: wait;
+  opacity: .6;
+}
+
 .empty-tournaments {
   padding: 28px;
   border: 1px dashed var(--line);

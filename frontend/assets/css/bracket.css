@@ -405,6 +405,7 @@ h1 {
 }
 
 .bracket {
+  position: relative;
   width: max-content;
   min-width: 100%;
   min-height: 100%;
@@ -414,7 +415,10 @@ h1 {
 }
 
 .round {
+  position: relative;
+  z-index: 1;
   width: 250px;
+  flex: 0 0 250px;
   display: flex;
   flex-direction: column;
 }
@@ -441,41 +445,51 @@ h1 {
 }
 
 .matches {
-  min-height: 550px;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-around;
-}
-
-.round-2 .matches {
-  padding: 68px 0;
-}
-
-.round-3 .matches {
-  padding: 194px 0;
+  display: grid;
+  grid-template-rows: repeat(var(--match-slot-count), 132px);
+  align-content: start;
 }
 
 .match {
   position: relative;
+  z-index: 1;
+  align-self: center;
+  width: 100%;
 }
 
-.fixture {
+.fixture-trigger {
+  min-height: 28px;
   margin: 0 0 7px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--muted);
   font-size: 8px;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.12em;
+  text-align: left;
   text-transform: uppercase;
+  cursor: pointer;
+}
+
+.fixture-trigger:hover:not(:disabled),
+.fixture-trigger:focus-visible {
+  color: var(--orange);
+  outline: 0;
+}
+
+.fixture-trigger:disabled {
+  cursor: default;
 }
 
 .match-card {
+  overflow: hidden;
   border: 1px solid var(--line-strong);
   background: var(--bg);
 }
 
 .team {
-  height: 39px;
+  height: 42px;
   display: grid;
   grid-template-columns: 1fr 38px;
   align-items: center;
@@ -503,9 +517,17 @@ h1 {
   font: 700 15px/1 var(--heading);
 }
 
+.team.winner {
+  background: var(--orange-soft);
+  color: var(--orange);
+  box-shadow: inset 3px 0 0 var(--orange);
+}
+
 .winner .team-name,
 .winner .score {
   font-weight: 800;
+  color: var(--orange);
+  background: transparent;
 }
 
 .winner .team-name::before {
@@ -518,42 +540,42 @@ h1 {
   background: currentColor;
 }
 
-.match::after {
-  content: "";
+.bracket-connectors {
   position: absolute;
-  top: calc(50% + 11px);
-  right: -75px;
-  width: 74px;
-  border-top: 1px solid var(--line-strong);
+  z-index: 0;
+  inset: 0;
+  overflow: visible;
+  pointer-events: none;
 }
 
-.round-1 .match:nth-child(odd)::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  top: calc(50% + 11px);
-  right: -75px;
-  width: 1px;
-  height: 137px;
-  background: var(--line-strong);
+.bracket-connector {
+  fill: none;
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
 }
 
-.round-2 .match:first-child::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  top: calc(50% + 11px);
-  right: -75px;
-  width: 1px;
-  height: 274px;
-  background: var(--line-strong);
+.round-bye {
+  height: 18px;
+  margin: 0;
+  color: var(--orange);
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 10px;
 }
 
-.round-3 .match::after {
-  display: none;
+.match.is-placeholder .match-card {
+  border-style: dashed;
+  opacity: .7;
+}
+
+.match.is-placeholder .team:not(.winner) .team-name {
+  color: var(--muted);
+  font-weight: 500;
 }
 
 .champion {
+  position: relative;
+  z-index: 1;
   width: 180px;
   margin-left: 56px;
   display: flex;
@@ -582,6 +604,60 @@ h1 {
   color: var(--orange);
   font: 800 24px/1 var(--heading);
   text-transform: uppercase;
+}
+
+.match-details-dialog {
+  width: min(620px, calc(100vw - 28px));
+  max-width: none;
+  max-height: min(86vh, 760px);
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--line-strong);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.match-details-dialog::backdrop {
+  background: rgb(0 0 0 / 75%);
+  backdrop-filter: blur(3px);
+}
+
+.match-details-panel {
+  padding: 20px;
+}
+
+.match-details-header {
+  position: sticky;
+  z-index: 2;
+  top: -20px;
+  margin: -20px -20px 16px;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+.match-details-header h2 {
+  margin: 0;
+  font: 800 24px/1 var(--heading);
+  text-transform: uppercase;
+}
+
+.match-details-header button {
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 23px;
+  cursor: pointer;
+}
+
+.match-details-body .match-workflow {
+  margin: 0;
 }
 
 .bracket-empty {

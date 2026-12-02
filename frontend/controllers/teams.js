@@ -192,7 +192,7 @@ if (!usuarioEquipos) {
           body: {
             usuarioId: usuarioEquipos.id,
             nombre: datos.get('nombre'),
-            juego: datos.get('juego'),
+            juego: String(datos.get('juego') || '').trim(),
             tamanoEquipo,
             invitados
           }

@@ -90,7 +90,7 @@ router.post('/', async (req, res) => {
     const usuario = await obtenerUsuario(req, ['CAPITAN']);
     const {
       nombre,
-      juego = 'Valorant',
+      juego,
       invitados,
       tamanoEquipo
     } = req.body || {};
@@ -100,6 +100,9 @@ router.post('/', async (req, res) => {
     validarNombre(nombre, 'El nombre del equipo');
     if (nombre.trim().length > 40) {
       throw new ErrorSolicitud('El nombre del equipo no puede exceder 40 caracteres.', 400);
+    }
+    if (typeof juego !== 'string' || !juego.trim() || juego.trim().length > 60) {
+      throw new ErrorSolicitud('Indica un juego válido de hasta 60 caracteres.', 400);
     }
     if (!Number.isInteger(tamanoEquipo) || tamanoEquipo < 4 || tamanoEquipo > 9
       || correosInvitados.length !== tamanoEquipo - 1) {
@@ -151,7 +154,7 @@ router.post('/', async (req, res) => {
         [guardado] = await EquipoPersistido.create([{
           _id: equipo.id,
           nombre: equipo.nombre,
-          juego: typeof juego === 'string' && juego.trim() ? juego.trim() : 'Valorant',
+          juego: juego.trim(),
           capitan: usuario._id,
           tamanoEquipo,
           integrantes: []
@@ -237,16 +240,53 @@ router.patch('/:id', async (req, res) => {
     if (!mongoose.isValidObjectId(req.params.id)) {
       throw new ErrorSolicitud('El identificador del equipo no es válido.', 400);
     }
-    validarNombre(req.body && req.body.nombre, 'El nombre del equipo');
+    const cambios = req.body || {};
+    const actualizarNombre = Object.prototype.hasOwnProperty.call(cambios, 'nombre');
+    const actualizarJuego = Object.prototype.hasOwnProperty.call(cambios, 'juego');
+    if (!actualizarNombre && !actualizarJuego) {
+      throw new ErrorSolicitud('Indica el nombre o el juego que deseas actualizar.', 400);
+    }
+    if (actualizarNombre) {
+      validarNombre(cambios.nombre, 'El nombre del equipo');
+      if (cambios.nombre.trim().length > 40) {
+        throw new ErrorSolicitud('El nombre del equipo no puede exceder 40 caracteres.', 400);
+      }
+    }
+    if (actualizarJuego
+      && (typeof cambios.juego !== 'string' || !cambios.juego.trim() || cambios.juego.trim().length > 60)) {
+      throw new ErrorSolicitud('Indica un juego válido de hasta 60 caracteres.', 400);
+    }
+
     const documento = await EquipoPersistido.findById(req.params.id).populate('capitan');
     if (!documento) throw new ErrorSolicitud('No se encontró el equipo.', 404);
     if (String(documento.capitan._id) !== String(usuario._id)) {
       throw new ErrorSolicitud('Solo el capitán puede editar este equipo.', 403);
     }
 
+    const identidadCambiada = (actualizarNombre && cambios.nombre.trim() !== documento.nombre)
+      || (actualizarJuego && cambios.juego.trim() !== documento.juego);
+    if (identidadCambiada) {
+      const participaEnTorneo = await TorneoPersistido.exists({
+        estado: { $in: ['ACTIVO', 'EN_CURSO'] },
+        $or: [
+          { equipos: documento._id },
+          { 'rondas.partidas.equipos': documento._id }
+        ]
+      });
+      if (participaEnTorneo) {
+        throw new ErrorSolicitud(
+          'El nombre y el juego no se pueden cambiar mientras el equipo esté inscrito en un torneo.',
+          409
+        );
+      }
+    }
+
     const equipo = ejecutarReglasDominio(() => crearEquipoDominio(documento));
-    equipo.nombre = req.body.nombre.trim();
-    documento.nombre = equipo.nombre;
+    if (actualizarNombre) {
+      equipo.nombre = cambios.nombre.trim();
+      documento.nombre = equipo.nombre;
+    }
+    if (actualizarJuego) documento.juego = cambios.juego.trim();
     await documento.save();
     const resultado = await documento.populate('capitan', 'nombre correo');
     res.json({ ok: true, equipo: equipoDto(resultado) });
@@ -334,14 +374,17 @@ router.delete('/:id/integrantes/:integranteId', async (req, res) => {
     const existe = equipo.integrantes.some((integrante) => integrante.id === req.params.integranteId);
     if (!existe) throw new ErrorSolicitud('No se encontró el integrante en este equipo.', 404);
 
-    const torneosActivos = await TorneoPersistido.find({
+    const torneosInscritos = await TorneoPersistido.find({
       estado: { $in: ['ACTIVO', 'EN_CURSO'] },
-      equipos: documento._id
+      $or: [
+        { equipos: documento._id },
+        { 'rondas.partidas.equipos': documento._id }
+      ]
     }).select('nombre tamanoMinimoEquipo');
     const tamanoDespuesDeBaja = documento.integrantes.length;
     const minimoDelTorneo = Math.max(
       4,
-      ...torneosActivos.map((torneo) => torneo.tamanoMinimoEquipo || 4)
+      ...torneosInscritos.map((torneo) => torneo.tamanoMinimoEquipo || 4)
     );
     if (tamanoDespuesDeBaja < minimoDelTorneo) {
       throw new ErrorSolicitud(

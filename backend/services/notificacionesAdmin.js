@@ -4,6 +4,13 @@ const NotificadorDiscord = require('./NotificadorDiscord');
 const BitacoraAdminPersistida = require('../persistence/BitacoraAdmin');
 const NotificacionPersistida = require('../persistence/Notificacion');
 
+const tiposEventoPartida = new Set([
+  'PARTIDA_INICIADA',
+  'PARTIDA_FINALIZADA',
+  'PARTIDA_GANADOR',
+  'TORNEO_CAMPEON'
+]);
+
 function crearNotificadorDiscord() {
   const webhook = {
     async send(mensaje) {
@@ -16,7 +23,9 @@ function crearNotificadorDiscord() {
       const destinatarios = mensaje.destinatarios.length
         ? ` Teams: ${mensaje.destinatarios.join(', ')}.`
         : '';
-      const content = `${mensaje.tipo}: ${mensaje.contenido}${destinatarios}`;
+      const content = tiposEventoPartida.has(mensaje.tipo)
+        ? mensaje.contenido
+        : `${mensaje.tipo}: ${mensaje.contenido}${destinatarios}`;
       let respuesta;
       try {
         respuesta = await globalThis.fetch(url, {
@@ -115,6 +124,38 @@ async function notificarPartidaProgramada({ torneo, partida, administradorId }) 
   return resultado;
 }
 
+async function notificarEventoPartida({ torneo, partida, tipo, contenido }) {
+  const filtro = { torneo: torneo._id, partidaId: partida.id, claveEvento: tipo };
+  let documento = await NotificacionPersistida.findOne(filtro);
+  if (documento) return documento;
+
+  try {
+    documento = await NotificacionPersistida.create({
+      ...filtro,
+      destinatarios: [],
+      tipo,
+      contenido
+    });
+  } catch (error) {
+    if (error.code !== 11000) throw error;
+    documento = await NotificacionPersistida.findOne(filtro);
+    if (!documento) throw error;
+    return documento;
+  }
+
+  const resultado = await entregarNotificacion(documento);
+  await registrarBitacora(
+    `NOTIFICACION_${tipo}_${resultado.estado}`,
+    {
+      partidaId: partida.id,
+      notificacionId: String(resultado._id),
+      intentos: resultado.intentos,
+      fallos: resultado.fallos.length
+    }
+  );
+  return resultado;
+}
+
 function notificacionDto(documento) {
   return {
     id: String(documento._id),
@@ -140,6 +181,7 @@ module.exports = {
   crearNotificadorDiscord,
   entregarNotificacion,
   notificarPartidaProgramada,
+  notificarEventoPartida,
   notificacionDto,
   registrarBitacora
 };

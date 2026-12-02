@@ -12,6 +12,7 @@ const rutasTorneos = require('./routes/torneos');
 const rutasPartidas = require('./routes/partidas');
 const rutasAdmin = require('./routes/admin');
 const rutasNotificaciones = require('./routes/notificaciones');
+const archivarTorneosFinalizados = require('./services/archivarTorneosFinalizados');
 
 const app = express();
 const frontendPath = path.resolve(__dirname, '..', 'frontend');
@@ -56,6 +57,18 @@ app.listen(puerto, () => {
   conectarMongoDB()
     .then(() => {
       console.log('Conexión a MongoDB Atlas establecida.');
+      archivarTorneosFinalizados()
+        .then((cantidad) => {
+          if (cantidad) console.log(`Se archivaron ${cantidad} torneos finalizados.`);
+        })
+        .catch((error) => console.error('Error al archivar torneos finalizados:', error));
+      rutasPartidas.procesarVencimientosEvidencia()
+        .catch((error) => console.error('Error al procesar vencimientos de evidencia:', error));
+      const temporizadorEvidencia = setInterval(() => {
+        rutasPartidas.procesarVencimientosEvidencia()
+          .catch((error) => console.error('Error al procesar vencimientos de evidencia:', error));
+      }, 15000);
+      temporizadorEvidencia.unref();
     })
     .catch((error) => {
       console.error(`MongoDB Atlas no está disponible: ${error.message}`);

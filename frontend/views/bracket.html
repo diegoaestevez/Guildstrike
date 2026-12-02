@@ -60,13 +60,24 @@
         </a>
       </nav>
       <div class="sidebar-bottom">
-        <div class="profile" aria-label="Jax Mercer">JM</div>
+        <div class="profile-card">
+          <div class="avatar" data-user-avatar><span></span></div>
+          <div class="profile-copy">
+            <strong data-user-name></strong>
+            <span data-user-role></span>
+          </div>
+        </div>
         <a class="settings-link" href="./teamsettings.html" aria-label="Team settings">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <circle cx="12" cy="12" r="3" />
             <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3A1.7 1.7 0 0 0 10 3V2.8h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z" />
           </svg>
         </a>
+        <button class="settings-link" type="button" data-logout aria-label="Log out" title="Log out">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M10 17l5-5-5-5M15 12H3M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+          </svg>
+        </button>
         <label class="theme-switch" for="theme" title="Toggle light or dark mode" role="button">
           <svg class="moon" viewBox="0 0 24 24" aria-hidden="true">
             <path d="M20 15.2A8.5 8.5 0 0 1 8.8 4a8.5 8.5 0 1 0 11.2 11.2Z" />
@@ -248,6 +259,15 @@
             </aside>
           </div>
         </div>
+        <dialog class="match-details-dialog" data-match-dialog aria-labelledby="match-dialog-title">
+          <section class="match-details-panel">
+            <header class="match-details-header">
+              <h2 id="match-dialog-title" data-match-dialog-title>Match details</h2>
+              <button type="button" data-match-dialog-close aria-label="Close match details">×</button>
+            </header>
+            <div class="match-details-body" data-match-dialog-body></div>
+          </section>
+        </dialog>
       </section>
     </main>
     <script src="../assets/js/session.js" defer></script>

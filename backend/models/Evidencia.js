@@ -12,7 +12,7 @@ class Evidencia {
     this.contenido = contenido;
   }
 
-  validar(reglas, fechaFin) {
+  validar(reglas, fechaFin, opciones = {}) {
     const formatos = reglas.formatosEvidencia || FORMATOS_EVIDENCIA;
     const maximo = reglas.tamanoMaximoEvidenciaBytes || TAMANO_MAXIMO_EVIDENCIA_BYTES;
     const limiteMinutos = reglas.limiteEvidenciaMinutos || LIMITE_EVIDENCIA_MINUTOS;
@@ -23,7 +23,7 @@ class Evidencia {
     if (this.tamanoBytes > maximo) {
       throw new Error('La evidencia excede el tamaño máximo permitido');
     }
-    if (minutos < 0 || minutos > limiteMinutos) {
+    if (minutos < 0 || (minutos > limiteMinutos && !opciones.permitirCargaExtendida)) {
       throw new Error('La evidencia está fuera del tiempo límite');
     }
     return true;

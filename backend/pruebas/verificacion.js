@@ -11,6 +11,7 @@ const Integrante = require('../models/Integrante');
 const Arbitro = require('../models/Arbitro');
 const Administrador = require('../models/Administrador');
 const Notificacion = require('../models/Notificacion');
+const { validarInscripcionEquipo } = require('../services/validarInscripcionTorneo');
 
 // En v1-antes todavía no existe NotificadorDiscord (llega con R-01): ahí la
 // notificación recibe el webhook directo, después lo recibe NotificadorDiscord.
@@ -137,6 +138,12 @@ caso('V-03b', 'RF-03', 'Error', () => {
   const ronda = torneo.cerrarInscripciones();
   return ronda.partidas.length === 2 && ronda.paseAutomatico === equipos[4];
 });
+caso('V-03c', 'RF-03', 'Error', () => {
+  const { partida } = partidaEnCurso();
+  partida.estado = 'PROGRAMADA';
+  const rechazada = lanzaError(() => partida.finalizarJuego(FIN), 'no puede finalizarse');
+  return rechazada && partida.fechaFin === null;
+});
 
 // RF-04: el capitán sube la evidencia al finalizar la partida.
 caso('V-04a', 'RF-04', 'Correcto', () => {
@@ -166,38 +173,97 @@ caso('V-04d', 'RF-04', 'Error', () => {
   const rechazada = lanzaError(() => partida.agregarEvidencia(alpha.capitan, captura(alpha, 'image/png', 8)), 'fuera del tiempo límite');
   return rechazada && partida.evidencias.length === 0;
 });
+caso('V-04e', 'RF-04', 'Correcto', () => {
+  const { partida, alpha, bravo } = partidaEnCurso();
+  partida.finalizarJuego(FIN);
+  partida.registrarResultado(alpha.capitan, 2, 1);
+  partida.registrarResultado(bravo.capitan, 1, 2);
+  partida.agregarEvidencia(alpha.capitan, captura(alpha, 'image/png', 2));
+  return partida.estado === 'FINALIZADA' && partida.evidencias.length === 1;
+});
+caso('V-04f', 'RF-04', 'Correcto', () => {
+  const { partida, alpha } = partidaEnCurso();
+  partida.finalizarJuego(FIN);
+  partida.abrirDisputa(alpha.capitan, 'Review requested');
+  partida.agregarEvidencia(alpha.capitan, captura(alpha, 'image/png', 2));
+  return partida.estado === 'CONGELADA' && partida.evidencias.length === 1;
+});
+caso('V-04g', 'RF-04', 'Correcto', () => {
+  const { partida, alpha } = partidaEnCurso();
+  partida.finalizarJuego(FIN);
+  partida.agregarEvidencia(
+    alpha.capitan,
+    captura(alpha, 'image/png', 8),
+    { permitirCargaExtendida: true }
+  );
+  partida.adjudicarVictoriaPorEvidencia(alpha);
+  return partida.estado === 'FINALIZADA'
+    && partida.ganador === alpha
+    && partida.eventos.some((evento) => evento.tipo === 'VICTORIA_POR_EVIDENCIA');
+});
+caso('V-04h', 'RF-04', 'Error', () => {
+  const { partida, alpha } = partidaEnCurso();
+  partida.finalizarJuego(FIN);
+  partida.agregarEvidencia(alpha.capitan, captura(alpha, 'image/png', 2));
+  const duplicada = lanzaError(
+    () => partida.agregarEvidencia(alpha.capitan, captura(alpha, 'image/png', 3)),
+    'ya registró evidencia'
+  );
+  return duplicada && partida.evidencias.length === 1;
+});
 
 // RF-05: el sistema valida el marcador si ambos capitanes coinciden.
 caso('V-05a', 'RF-05', 'Correcto', () => {
   const { partida, alpha, bravo } = partidaEnCurso();
+  partida.finalizarJuego(FIN);
   partida.registrarResultado(alpha.capitan, 2, 1);
   partida.registrarResultado(bravo.capitan, 1, 2);
   return partida.estado === 'FINALIZADA' && partida.ganador === alpha;
 });
 caso('V-05b', 'RF-05', 'Error', () => {
   const { partida, alpha, bravo } = partidaEnCurso();
+  partida.finalizarJuego(FIN);
   partida.registrarResultado(alpha.capitan, 2, 1);
   partida.registrarResultado(bravo.capitan, 2, 1);
   return partida.estado === 'CONGELADA' && partida.disputa !== null;
+});
+caso('V-05c', 'RF-05', 'Error', () => {
+  const { partida, alpha } = partidaEnCurso();
+  const rechazada = lanzaError(
+    () => partida.registrarResultado(alpha.capitan, 2, 1),
+    'sólo se reporta después de finalizar'
+  );
+  return rechazada && partida.reportes.length === 0;
 });
 
 // RF-06: el capitán reporta un error en el marcador e inicia una disputa.
 caso('V-06a', 'RF-06', 'Correcto', () => {
   const { partida, alpha } = partidaEnCurso();
+  partida.finalizarJuego(FIN);
   const disputa = partida.abrirDisputa(alpha.capitan, 'El rival reportó mal el marcador');
   return partida.estado === 'CONGELADA' && disputa.estado === 'ABIERTO';
 });
 caso('V-06b', 'RF-06', 'Error', () => {
   const { partida, alpha, bravo } = partidaEnCurso();
+  partida.finalizarJuego(FIN);
   partida.registrarResultado(alpha.capitan, 2, 1);
   partida.registrarResultado(bravo.capitan, 1, 2);
   const denegada = lanzaError(() => partida.abrirDisputa(alpha.capitan, 'Inconformidad'), 'no admite más cambios');
   return denegada && partida.disputa === null && partida.estado === 'FINALIZADA';
 });
+caso('V-06c', 'RF-06', 'Error', () => {
+  const { partida, alpha } = partidaEnCurso();
+  const rechazada = lanzaError(
+    () => partida.abrirDisputa(alpha.capitan, 'Inconformidad'),
+    'sólo se abre después de finalizar'
+  );
+  return rechazada && partida.disputa === null;
+});
 
 // RF-07: el árbitro revisa la disputa y emite un dictamen.
 caso('V-07a', 'RF-07', 'Correcto', () => {
   const { partida, alpha, bravo } = partidaEnCurso();
+  partida.finalizarJuego(FIN);
   const disputa = partida.abrirDisputa(alpha.capitan, 'Inconformidad');
   const arbitro = new Arbitro('arb-1', 'Árbitro', 'arbitro@correo.mx');
   arbitro.asignarDisputa(disputa);
@@ -206,6 +272,7 @@ caso('V-07a', 'RF-07', 'Correcto', () => {
 });
 caso('V-07b', 'RF-07', 'Error', () => {
   const { partida, alpha } = partidaEnCurso();
+  partida.finalizarJuego(FIN);
   const disputa = partida.abrirDisputa(alpha.capitan, 'Inconformidad');
   const arbitro = new Arbitro('arb-1', 'Árbitro', 'arbitro@correo.mx');
   arbitro.asignarDisputa(disputa);
@@ -249,6 +316,7 @@ caso('V-14a', 'RF-14', 'Correcto', () => crearEquipo('Alpha', 4).obtenerEtiqueta
 // RF-15: el sistema conserva el historial de eventos de cada partida.
 caso('V-15a', 'RF-15', 'Correcto', () => {
   const { partida, alpha, bravo } = partidaEnCurso();
+  partida.finalizarJuego(FIN);
   partida.registrarResultado(alpha.capitan, 2, 1);
   partida.registrarResultado(bravo.capitan, 2, 1);
   const arbitro = new Arbitro('arb-1', 'Árbitro', 'arbitro@correo.mx');
@@ -258,6 +326,53 @@ caso('V-15a', 'RF-15', 'Correcto', () => {
   const esperados = ['PARTIDA_INICIADA', 'RESULTADO_REPORTADO', 'RESULTADO_REPORTADO', 'DISPUTA_ABIERTA', 'DICTAMEN_EMITIDO'];
   return JSON.stringify(tipos) === JSON.stringify(esperados)
     && partida.eventos.every((evento) => evento.fecha instanceof Date);
+});
+
+caso('V-16a', 'RF-16', 'Correcto', () => {
+  const registrado = {
+    nombre: 'Alpha',
+    juego: 'Valorant',
+    capitan: { correo: 'capitan@correo.mx' },
+    integrantes: [{ correo: 'jugador@correo.mx' }]
+  };
+  const nuevo = {
+    nombre: 'Bravo',
+    juego: 'valorant',
+    capitan: { correo: 'bravo@correo.mx' },
+    integrantes: [{ correo: 'JUGADOR@correo.mx' }]
+  };
+  try {
+    validarInscripcionEquipo(nuevo, [registrado], 'Valorant');
+    return false;
+  } catch (error) {
+    return error.estado === 409 && error.message.includes('ya está registrada');
+  }
+});
+
+caso('V-16b', 'RF-16', 'Error', () => {
+  const equipo = {
+    nombre: 'Bravo',
+    juego: 'Counter-Strike 2',
+    capitan: { correo: 'capitan@correo.mx' },
+    integrantes: []
+  };
+  try {
+    validarInscripcionEquipo(equipo, [], 'Valorant');
+    return false;
+  } catch (error) {
+    return error.estado === 400 && error.message.includes('debe coincidir');
+  }
+});
+
+caso('V-16c', 'RF-16', 'Correcto', () => {
+  const equipo = {
+    nombre: 'Bravo',
+    juego: '  valorant ',
+    capitan: { correo: 'bravo@correo.mx' },
+    integrantes: [{ correo: 'jugador@correo.mx' }]
+  };
+  validarInscripcionEquipo(equipo, [], 'Valorant');
+  return true;
 });
 
 console.table(resultados.map(({ id, rf, tipo, resultado, detalle }) => (detalle ? { id, rf, tipo, resultado, detalle } : { id, rf, tipo, resultado })));

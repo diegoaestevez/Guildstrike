@@ -64,8 +64,10 @@ const PartidaSchema = new mongoose.Schema(
       ref: 'EquipoPersistido',
       required: true
     }],
+    nombresEquipos: { type: [String], default: [] },
     fechaProgramada: { type: Date, required: true },
     fechaFin: { type: Date, default: null },
+    limiteEvidenciaMinutos: { type: Number, min: 1, default: null },
     estado: {
       type: String,
       required: true,
@@ -97,21 +99,49 @@ const RondaSchema = new mongoose.Schema(
 const TorneoSchema = new mongoose.Schema(
   {
     nombre: { type: String, required: true, trim: true },
+    juego: { type: String, required: true, trim: true, maxlength: 60, default: 'Valorant' },
     tamanoMinimoEquipo: { type: Number, required: true, min: 4, max: 9, default: 4 },
     formato: { type: String, required: true, enum: ['ELIMINACION_SIMPLE'], default: 'ELIMINACION_SIMPLE' },
-    estado: { type: String, required: true, enum: ['ACTIVO', 'EN_CURSO'], default: 'ACTIVO' },
+    estado: { type: String, required: true, enum: ['ACTIVO', 'EN_CURSO', 'FINALIZADO'], default: 'ACTIVO' },
     creadoPor: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'Usuario',
       required: true
     },
+    arbitroAsignado: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Usuario',
+      default: null
+    },
+    arbitroHistorico: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'Usuario',
+      default: null
+    },
+    campeon: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'EquipoPersistido',
+      default: null
+    },
+    campeonNombre: { type: String, default: null },
+    finalizadoEn: { type: Date, default: null },
     equipos: [{
       type: mongoose.Schema.Types.ObjectId,
       ref: 'EquipoPersistido'
     }],
+    equiposHistoricos: [{
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'EquipoPersistido'
+    }],
+    rosterRevision: { type: Number, default: 0 },
     rondas: { type: [RondaSchema], default: [] }
   },
   { timestamps: true }
+);
+
+TorneoSchema.index(
+  { arbitroAsignado: 1 },
+  { unique: true, partialFilterExpression: { arbitroAsignado: { $type: 'objectId' } } }
 );
 
 module.exports = mongoose.models.TorneoPersistido

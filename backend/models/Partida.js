@@ -27,7 +27,7 @@ class Partida {
   }
 
   finalizarJuego(fecha = new Date()) {
-    if (!['EN_CURSO', 'PROGRAMADA'].includes(this.estado)) {
+    if (this.estado !== 'EN_CURSO' || this.fechaFin) {
       throw new Error('La partida no puede finalizarse en su estado actual');
     }
     this.fechaFin = new Date(fecha);
@@ -36,6 +36,9 @@ class Partida {
 
   registrarResultado(capitan, marcadorPropio, marcadorRival, fecha = new Date()) {
     this._exigirNoCongelada();
+    if (!this.fechaFin) {
+      throw new Error('El marcador sólo se reporta después de finalizar la partida');
+    }
     const equipo = capitan.equipo;
     if (!this.equipos.includes(equipo)) {
       throw new Error('El capitán no participa en esta partida');
@@ -51,7 +54,9 @@ class Partida {
   }
 
   agregarEvidencia(capitan, evidenciaODatos, reglas = {}) {
-    this._exigirNoCongelada();
+    if (!['EN_CURSO', 'FINALIZADA', 'CONGELADA'].includes(this.estado)) {
+      throw new Error('La partida no admite evidencias en su estado actual');
+    }
     if (!this.fechaFin) {
       throw new Error('La evidencia sólo se recibe al finalizar la partida');
     }
@@ -61,15 +66,46 @@ class Partida {
     if (!datos || capitan.equipo !== datos.equipo) {
       throw new Error('La evidencia debe asociarse al equipo del capitán');
     }
+    if (this.evidencias.some((registro) => registro.equipo === capitan.equipo)) {
+      throw new Error('El equipo ya registró evidencia para esta partida');
+    }
     const evidencia = datos.evidencia || new Evidencia(datos);
-    evidencia.validar(reglas, this.fechaFin);
+    evidencia.validar(reglas, this.fechaFin, {
+      permitirCargaExtendida: reglas.permitirCargaExtendida === true
+    });
     this.evidencias.push({ equipo: capitan.equipo, evidencia });
     this._registrar('EVIDENCIA_AGREGADA', capitan, evidencia.nombre);
     return evidencia;
   }
 
+  adjudicarVictoriaPorEvidencia(equipo) {
+    if (!this.fechaFin || !['EN_CURSO', 'FINALIZADA'].includes(this.estado) || this.disputa) {
+      throw new Error('La partida no puede resolverse por evidencia en su estado actual');
+    }
+    if (!this.equipos.includes(equipo)) {
+      throw new Error('El equipo ganador no participa en esta partida');
+    }
+    if (this.evidencias.some((registro) => registro.equipo !== equipo)) {
+      throw new Error('No se puede adjudicar la partida porque ambos equipos subieron evidencia');
+    }
+    if (!this.evidencias.some((registro) => registro.equipo === equipo)) {
+      throw new Error('El equipo ganador debe tener evidencia registrada');
+    }
+    this.ganador = equipo;
+    this.estado = 'FINALIZADA';
+    this._registrar(
+      'VICTORIA_POR_EVIDENCIA',
+      null,
+      `${equipo.nombre} ganó porque el rival no subió evidencia a tiempo`
+    );
+    return equipo;
+  }
+
   abrirDisputa(solicitante, motivo) {
     this._exigirNoCongelada();
+    if (!this.fechaFin) {
+      throw new Error('La disputa sólo se abre después de finalizar la partida');
+    }
     if (solicitante.equipo && !this.equipos.includes(solicitante.equipo)) {
       throw new Error('El solicitante no participa en la partida');
     }

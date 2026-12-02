@@ -4,7 +4,14 @@ const mensajeAjustesEquipo = document.querySelector('[data-team-message]');
 const botonDisolverEquipo = document.querySelector('[data-disband-team]');
 const mensajeDisolverEquipo = document.querySelector('[data-disband-message]');
 const enlaceAjustesSidebar = document.querySelector('[data-settings-sidebar-link]');
+const formularioIdentidad = document.querySelector('[data-team-form]');
+const campoNombreEquipo = formularioIdentidad.elements['team-name'];
+const campoJuegoEquipo = formularioIdentidad.elements['team-game'];
+const botonGuardarIdentidad = formularioIdentidad.querySelector('[type="submit"]');
+const mensajeBloqueoIdentidad = document.querySelector('[data-identity-lock-message]');
 let equipoActual = null;
+let torneosDelEquipo = [];
+let restriccionesEquipoCargadas = false;
 
 function nodo(etiqueta, clase, texto) {
   const elemento = document.createElement(etiqueta);
@@ -79,6 +86,25 @@ function renderizarRoster(equipo) {
     tamanoActual >= 4 ? 'Competition ready' : 'Roster incomplete';
 }
 
+function actualizarBloqueoIdentidad() {
+  const bloqueado = !restriccionesEquipoCargadas || torneosDelEquipo.length > 0;
+  campoNombreEquipo.disabled = bloqueado;
+  campoJuegoEquipo.disabled = bloqueado;
+  botonGuardarIdentidad.disabled = bloqueado;
+  if (!restriccionesEquipoCargadas) {
+    mensajeBloqueoIdentidad.textContent =
+      'Tournament registration could not be verified. Team identity remains locked until it can be checked.';
+  } else if (torneosDelEquipo.length) {
+    const nombresTorneos = torneosDelEquipo.map((torneo) => (
+      `${torneo.nombre} (minimum ${torneo.tamanoMinimoEquipo || 4})`
+    )).join(', ');
+    mensajeBloqueoIdentidad.textContent =
+      `Team name and game are locked while enrolled in: ${nombresTorneos}. Roster changes must respect each tournament's minimum.`;
+  } else {
+    mensajeBloqueoIdentidad.textContent = '';
+  }
+}
+
 function renderizarEquipo(equipo) {
   equipoActual = equipo;
   const sigla = siglas(equipo.nombre);
@@ -87,9 +113,9 @@ function renderizarEquipo(equipo) {
   document.querySelector('.team-identity .team-crest').textContent = sigla;
   document.querySelector('.team-identity > div > p:last-child').textContent =
     `Manage the ${equipo.juego || 'Valorant'} roster and team settings.`;
-  document.querySelector('[name="team-name"]').value = equipo.nombre;
-  document.querySelector('.locked-field strong').textContent = equipo.juego || 'Valorant';
-  document.querySelector('.locked-field .game-mark').textContent = siglas(equipo.juego || 'Valorant');
+  campoNombreEquipo.value = equipo.nombre;
+  campoJuegoEquipo.value = equipo.juego || 'Valorant';
+  document.querySelector('.game-input-wrap .game-mark').textContent = siglas(equipo.juego || 'Valorant');
   document.querySelector('[data-team-captain]').textContent = equipo.capitan.nombre;
   document.querySelector('[data-team-game]').textContent = equipo.juego || 'Valorant';
   document.querySelector('[data-team-created]').textContent = new Date(equipo.creadoEn).toLocaleDateString();
@@ -98,6 +124,7 @@ function renderizarEquipo(equipo) {
   document.querySelector('.captain-badge').setAttribute('aria-label', `Captain access for ${equipo.nombre}`);
   document.title = `${equipo.nombre} Settings — Guildstrike`;
   enlaceAjustesSidebar.href = `./teamsettings.html?id=${encodeURIComponent(equipo.id)}`;
+  actualizarBloqueoIdentidad();
   renderizarRoster(equipo);
 }
 
@@ -106,16 +133,31 @@ function mostrarErrorAjustes(mensaje) {
 }
 
 async function recargarEquipo() {
-  const resultado = await window.GuildstrikeApi.request(
-    `/api/equipos?usuarioId=${encodeURIComponent(usuarioAjustesEquipo.id)}`
-  );
-  const idSolicitado = new URLSearchParams(window.location.search).get('id');
-  const equiposLiderados = resultado.equipos.filter(
-    (equipo) => equipo.capitan.id === usuarioAjustesEquipo.id
-  );
-  equipoActual = equiposLiderados.find((equipo) => equipo.id === idSolicitado) || equiposLiderados[0];
-  if (!equipoActual) throw new Error('You do not have a team to manage yet.');
-  renderizarEquipo(equipoActual);
+  restriccionesEquipoCargadas = false;
+  actualizarBloqueoIdentidad();
+  try {
+    const [resultadoEquipos, resultadoTorneos] = await Promise.all([
+      window.GuildstrikeApi.request(
+        `/api/equipos?usuarioId=${encodeURIComponent(usuarioAjustesEquipo.id)}`
+      ),
+      window.GuildstrikeApi.request('/api/torneos')
+    ]);
+    const idSolicitado = new URLSearchParams(window.location.search).get('id');
+    const equiposLiderados = resultadoEquipos.equipos.filter(
+      (equipo) => equipo.capitan.id === usuarioAjustesEquipo.id
+    );
+    equipoActual = equiposLiderados.find((equipo) => equipo.id === idSolicitado) || equiposLiderados[0];
+    if (!equipoActual) throw new Error('You do not have a team to manage yet.');
+    torneosDelEquipo = resultadoTorneos.torneos.filter((torneo) => (
+      torneo.estado !== 'FINALIZADO'
+        && torneo.equipos.some((equipo) => equipo.id === equipoActual.id)
+    ));
+    restriccionesEquipoCargadas = true;
+    renderizarEquipo(equipoActual);
+  } catch (error) {
+    actualizarBloqueoIdentidad();
+    throw error;
+  }
 }
 
 async function quitarIntegrante(integranteId) {
@@ -147,7 +189,7 @@ if (!usuarioAjustesEquipo || usuarioAjustesEquipo.rol !== 'CAPITAN') {
     window.GuildstrikeSession.logout();
   });
   listaRoster.replaceChildren();
-  document.querySelector('[data-team-form]').addEventListener('submit', async (event) => {
+  formularioIdentidad.addEventListener('submit', async (event) => {
     event.preventDefault();
     try {
       const resultado = await window.GuildstrikeApi.request(
@@ -156,12 +198,13 @@ if (!usuarioAjustesEquipo || usuarioAjustesEquipo.rol !== 'CAPITAN') {
           method: 'PATCH',
           body: {
             usuarioId: usuarioAjustesEquipo.id,
-            nombre: event.currentTarget.elements['team-name'].value
+            nombre: campoNombreEquipo.value,
+            juego: campoJuegoEquipo.value
           }
         }
       );
       renderizarEquipo(resultado.equipo);
-      mostrarErrorAjustes('Team name saved.');
+      mostrarErrorAjustes('Team identity saved.');
     } catch (error) {
       mostrarErrorAjustes(error.message);
     }

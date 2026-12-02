@@ -90,6 +90,118 @@
   gap: 8px;
 }
 
+.match-phase-note {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 9px;
+  line-height: 1.5;
+}
+
+.match-evidence-panel {
+  flex: 1 1 100%;
+  min-width: 0;
+  padding: 11px;
+  display: grid;
+  gap: 9px;
+  border: 1px solid var(--orange-border);
+  background: var(--bg);
+}
+
+.match-evidence-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.match-evidence-heading strong {
+  color: var(--orange);
+  font-size: 9px;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.match-evidence-countdown {
+  color: var(--text);
+  font: 800 15px/1 var(--heading);
+}
+
+.match-evidence-countdown.expired {
+  color: #ff8080;
+  font: 700 8px/1 var(--body);
+}
+
+.match-evidence-copy {
+  margin: 0;
+  color: var(--muted);
+  font-size: 8px;
+  line-height: 1.5;
+}
+
+.match-evidence-status {
+  display: grid;
+  gap: 5px;
+}
+
+.match-evidence-team-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.match-evidence-status span {
+  color: var(--muted);
+  font-size: 8px;
+}
+
+.match-evidence-status .evidence-received {
+  color: var(--orange);
+}
+
+.match-evidence-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.match-referee-evidence {
+  flex: 1 1 100%;
+  display: grid;
+  gap: 8px;
+}
+
+.match-referee-evidence-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.match-referee-evidence-item {
+  min-width: 0;
+  margin: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+
+.match-referee-evidence-image {
+  display: block;
+  width: 100%;
+  max-height: 260px;
+  object-fit: contain;
+  background: var(--surface);
+}
+
+.match-referee-evidence-item figcaption {
+  padding-top: 7px;
+  color: var(--muted);
+  font-size: 8px;
+  overflow-wrap: anywhere;
+}
+
 .match-action-button {
   min-height: 32px;
   padding: 0 11px;
@@ -116,6 +228,11 @@
   align-self: center;
   color: var(--muted);
   font-size: 9px;
+}
+
+.match-file:disabled {
+  cursor: not-allowed;
+  opacity: .55;
 }
 
 .match-action-form {
