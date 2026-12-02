@@ -391,7 +391,7 @@ router.post('/:id/cerrar-inscripciones', async (req, res) => {
         rondas: [{
           numero: ronda.numero,
           partidas: ronda.partidas.map((partida) => ({
-            id: partida.id,
+            id: `${torneoDocumento._id}-${partida.id}`, // id único por torneo
             equipos: partida.equipos.map((equipo) => equipo.id),
             nombresEquipos: partida.equipos.map((equipo) => equipo.nombre),
             fechaProgramada: partida.fechaProgramada,

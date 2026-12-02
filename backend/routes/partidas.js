@@ -322,7 +322,7 @@ async function generarSiguienteRonda(torneo, ronda) {
   torneo.rondas.push({
     numero: rondaDominio.numero,
     partidas: rondaDominio.partidas.map((partida) => ({
-      id: partida.id,
+      id: `${torneo._id}-${partida.id}`, // id único por torneo
       equipos: partida.equipos.map((equipo) => equipo.id),
       nombresEquipos: partida.equipos.map((equipo) => equipo.nombre),
       fechaProgramada: partida.fechaProgramada,

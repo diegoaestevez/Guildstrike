@@ -342,7 +342,7 @@
       ? 'finished · reports open'
       : match.estado.replaceAll('_', ' ').toLowerCase();
     encabezado.append(
-      elemento('strong', '', `${match.torneo.nombre} · Round ${match.ronda} · Match ${match.id}`),
+      elemento('strong', '', `${match.torneo.nombre} · Round ${match.ronda} · Match ${String(match.id).split('-').slice(-2).join('-')}`),
       elemento('span', `match-state ${match.estado.toLowerCase()}`, estadoVisible)
     );
     tarjeta.append(encabezado);

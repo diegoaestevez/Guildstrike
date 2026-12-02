@@ -105,7 +105,7 @@
         elemento(
           'div',
           'admin-record-topline',
-          `${torneo} · Match ${notificacion.partidaId}`
+          `${torneo} · Match ${String(notificacion.partidaId).split('-').slice(-2).join('-')}`
         ),
         elemento('p', 'notification-status', `${notificacion.estado} · ${notificacion.intentos} attempt(s)`),
         elemento('p', '', notificacion.contenido)

@@ -112,7 +112,7 @@ async function cargarHistorial() {
         nodoHistoria('span', 'result match-result-label',
           partida.estado.replaceAll('_', ' ')),
         nodoHistoria('div', 'game-label', `${partida.torneo.nombre} · Round ${partida.ronda}`),
-        nodoHistoria('h2', '', `Match ${partida.id}`),
+        nodoHistoria('h2', '', `Match ${String(partida.id).split('-').slice(-2).join('-')}`),
         nodoHistoria('p', '', `Completed ${ultimaFecha ? new Date(ultimaFecha).toLocaleString() : 'date unavailable'}`)
       );
       identidad.append(titulo);

@@ -5,7 +5,8 @@
   "description": "Servidor base para Guildstrike",
   "scripts": {
     "start": "node backend/server.js",
-    "verificar": "node backend/pruebas/verificacion.js"
+    "verificar": "node backend/pruebas/verificacion.js",
+    "seed": "node backend/pruebas/seedDemo.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
