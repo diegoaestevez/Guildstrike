@@ -335,6 +335,131 @@
     );
   }
 
+
+  // Ciclo de estados de la partida y lo que permite cada estado.
+  // Refleja las reglas de backend/models/Partida.js; es el comportamiento
+  // que analiza el caso 2 de la Entrega 3 (patrón State).
+  const NOMBRES_ESTADO = {
+    PROGRAMADA: 'Programada',
+    EN_CURSO: 'En curso',
+    CONGELADA: 'Congelada',
+    FINALIZADA: 'Finalizada',
+    AUDITADA: 'Auditada'
+  };
+
+  function rutaDeEstados(match) {
+    const conDisputa = match.estado === 'CONGELADA' || match.estado === 'AUDITADA';
+    return conDisputa
+      ? ['PROGRAMADA', 'EN_CURSO', 'CONGELADA', 'AUDITADA']
+      : ['PROGRAMADA', 'EN_CURSO', 'FINALIZADA'];
+  }
+
+  function detalleEstadoActual(match) {
+    if (match.estado === 'EN_CURSO') {
+      return match.fechaFin ? 'Juego terminado, faltan reportes' : 'Jugándose';
+    }
+    if (match.estado === 'CONGELADA') return 'Disputa abierta';
+    if (match.estado === 'AUDITADA') return 'Con dictamen del árbitro';
+    if (match.estado === 'FINALIZADA') return match.ganador ? `Ganó ${match.ganador.nombre}` : 'Terminada';
+    return 'Esperando inicio';
+  }
+
+  function cicloPartida(match) {
+    const ruta = rutaDeEstados(match);
+    const actual = ruta.indexOf(match.estado);
+    const seccion = elemento('section', 'match-lifecycle');
+    seccion.setAttribute('aria-label', `Ciclo de la partida: ${NOMBRES_ESTADO[match.estado] || match.estado}`);
+    seccion.append(elemento('p', 'match-lifecycle-title', 'Ciclo de la partida'));
+    const pasos = elemento('ol', 'match-lifecycle-steps');
+    ruta.forEach((estado, indice) => {
+      const fase = indice < actual ? 'is-done' : indice === actual ? 'is-current' : 'is-next';
+      const paso = elemento('li', `match-lifecycle-step ${fase} estado-${estado.toLowerCase()}`);
+      paso.append(
+        elemento('span', 'match-lifecycle-dot', indice < actual ? '✓' : String(indice + 1)),
+        elemento('span', 'match-lifecycle-name', NOMBRES_ESTADO[estado])
+      );
+      if (indice === actual) paso.append(elemento('span', 'match-lifecycle-detail', detalleEstadoActual(match)));
+      if (indice === actual) paso.setAttribute('aria-current', 'step');
+      pasos.append(paso);
+    });
+    seccion.append(pasos);
+    const nota = ruta.includes('CONGELADA')
+      ? 'Si los dos reportes coinciden, la partida no se congela: pasa de En curso a Finalizada.'
+      : 'Si los reportes no coinciden o un capitán abre disputa, pasa a Congelada y después a Auditada con el dictamen.';
+    seccion.append(elemento('p', 'match-lifecycle-note', nota));
+    return seccion;
+  }
+
+  function ventanaEvidenciaAbierta(match) {
+    if (!match.fechaFin) return false;
+    const deadline = fechaLimiteEvidencia(match);
+    return deadline > Date.now() || match.evidencias.length === 0;
+  }
+
+  function accionesDelEstado(match) {
+    const { estado } = match;
+    const terminoJuego = Boolean(match.fechaFin);
+    const reportes = match.marcadoresReportados.length;
+    const evidencias = match.evidencias.length;
+    const accion = (nombre, metodo, quien, permitido, motivo) => ({ nombre, metodo, quien, permitido, motivo });
+
+    const iniciar = estado === 'PROGRAMADA'
+      ? accion('Iniciar partida', 'iniciar()', 'Capitán', true, 'Un capitán la arranca')
+      : accion('Iniciar partida', 'iniciar()', 'Capitán', false, 'Ya se inició');
+
+    let finalizar;
+    if (estado === 'PROGRAMADA') finalizar = accion('Terminar juego', 'finalizarJuego()', 'Capitán', false, 'Primero hay que iniciarla');
+    else if (estado === 'EN_CURSO' && !terminoJuego) finalizar = accion('Terminar juego', 'finalizarJuego()', 'Capitán', true, 'Abre el tiempo de evidencias');
+    else finalizar = accion('Terminar juego', 'finalizarJuego()', 'Capitán', false, 'El juego ya terminó');
+
+    let evidencia;
+    if (!terminoJuego) evidencia = accion('Subir evidencia', 'agregarEvidencia()', 'Capitán', false, 'Se sube al terminar el juego');
+    else if (estado === 'AUDITADA') evidencia = accion('Subir evidencia', 'agregarEvidencia()', 'Capitán', false, 'La partida ya tiene dictamen');
+    else if (evidencias >= 2) evidencia = accion('Subir evidencia', 'agregarEvidencia()', 'Capitán', false, 'Los dos equipos ya subieron');
+    else if (!ventanaEvidenciaAbierta(match)) evidencia = accion('Subir evidencia', 'agregarEvidencia()', 'Capitán', false, 'Se cerró el tiempo para subirla');
+    else evidencia = accion('Subir evidencia', 'agregarEvidencia()', 'Capitán', true,
+      estado === 'CONGELADA' ? 'Sigue abierta mientras se revisa' : 'Dentro del tiempo límite');
+
+    let reportar;
+    if (!terminoJuego) reportar = accion('Reportar resultado', 'registrarResultado()', 'Capitán', false, 'Se reporta al terminar el juego');
+    else if (estado === 'CONGELADA') reportar = accion('Reportar resultado', 'registrarResultado()', 'Capitán', false, 'Partida congelada por la disputa');
+    else if (estado === 'FINALIZADA' || estado === 'AUDITADA') reportar = accion('Reportar resultado', 'registrarResultado()', 'Capitán', false, 'El resultado ya quedó');
+    else reportar = accion('Reportar resultado', 'registrarResultado()', 'Capitán', true,
+      `Faltan ${2 - reportes} de 2 reportes; antes se sube la evidencia`);
+
+    let disputa;
+    if (match.disputa) disputa = accion('Abrir disputa', 'abrirDisputa()', 'Capitán', false, 'Ya hay una disputa');
+    else if (!terminoJuego) disputa = accion('Abrir disputa', 'abrirDisputa()', 'Capitán', false, 'Se abre al terminar el juego');
+    else if (estado === 'FINALIZADA' || estado === 'AUDITADA') disputa = accion('Abrir disputa', 'abrirDisputa()', 'Capitán', false, 'La partida ya terminó');
+    else disputa = accion('Abrir disputa', 'abrirDisputa()', 'Capitán', true, 'Si no está de acuerdo con el marcador');
+
+    const dictamen = match.disputa && match.disputa.estado === 'ABIERTO'
+      ? accion('Emitir dictamen', 'aplicarDictamen()', 'Árbitro', true, 'Decide quién gana y la partida pasa a Auditada')
+      : accion('Emitir dictamen', 'aplicarDictamen()', 'Árbitro', false,
+        estado === 'AUDITADA' ? 'El dictamen ya se emitió' : 'Solo hay dictamen si hay disputa');
+
+    return [iniciar, finalizar, evidencia, reportar, disputa, dictamen];
+  }
+
+  function accionesPorEstado(match) {
+    const seccion = elemento('section', 'match-allowed');
+    seccion.append(elemento('p', 'match-lifecycle-title',
+      `Qué se puede hacer · ${NOMBRES_ESTADO[match.estado] || match.estado}`));
+    const lista = elemento('ul', 'match-allowed-list');
+    accionesDelEstado(match).forEach((item) => {
+      const fila = elemento('li', `match-allowed-item ${item.permitido ? 'is-allowed' : 'is-blocked'}`);
+      const cabeza = elemento('span', 'match-allowed-name', `${item.permitido ? '✓' : '✕'} ${item.nombre}`);
+      cabeza.append(elemento('code', 'match-allowed-method', item.metodo));
+      fila.append(
+        cabeza,
+        elemento('span', 'match-allowed-reason', `${item.quien} · ${item.permitido ? '' : 'Bloqueado: '}${item.motivo}`)
+      );
+      lista.append(fila);
+    });
+    seccion.append(lista);
+    return seccion;
+  }
+
   function render(match, alActualizar) {
     const tarjeta = elemento('article', 'match-workflow');
     const encabezado = elemento('div', 'match-workflow-heading');
@@ -346,6 +471,7 @@
       elemento('span', `match-state ${match.estado.toLowerCase()}`, estadoVisible)
     );
     tarjeta.append(encabezado);
+    tarjeta.append(cicloPartida(match));
 
     const enfrentamiento = elemento('div', 'match-workflow-teams');
     match.equipos.forEach((equipo) => {
@@ -367,6 +493,7 @@
       }
       tarjeta.append(disputa);
     }
+    tarjeta.append(accionesPorEstado(match));
 
     const acciones = elemento('div', 'match-workflow-actions');
     const equipoUsuario = equipoCapitan(match);
