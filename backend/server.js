@@ -1,56 +1,63 @@
 const path = require('path');
-const dns = require('node:dns');
 const dotenv = require('dotenv');
 
-dns.setServers(['1.1.1.1', '8.8.8.8']);
-
-dotenv.config({ path: path.resolve(__dirname, '../.env') });
+dotenv.config({ path: path.resolve(__dirname, '..', '.env') });
 
 const express = require('express');
 const mongoose = require('mongoose');
-const { conectarBaseDatos, desconectarBaseDatos } = require('./config/database');
+const conectarMongoDB = require('./config/db');
+const rutasAuth = require('./routes/auth');
+const rutasEquipos = require('./routes/equipos');
+const rutasTorneos = require('./routes/torneos');
+const rutasPartidas = require('./routes/partidas');
+const rutasAdmin = require('./routes/admin');
+const rutasNotificaciones = require('./routes/notificaciones');
 
 const app = express();
-const puerto = Number(process.env.PORT) || 3000;
+const frontendPath = path.resolve(__dirname, '..', 'frontend');
+const puerto = process.env.PORT || 3000;
+const estadosMongoDB = ['disconnected', 'connected', 'connecting', 'disconnecting'];
 
-app.use(express.json({ limit: '1mb' }));
+app.use(express.json({ limit: '8mb' }));
 app.use(express.urlencoded({ extended: true }));
-app.use(express.static(path.resolve(__dirname, '../frontend')));
-app.use('/backend/uploads', express.static(path.resolve(__dirname, 'uploads')));
+app.use('/api/auth', rutasAuth);
+app.use('/api/equipos', rutasEquipos);
+app.use('/api/torneos', rutasTorneos);
+app.use('/api/partidas', rutasPartidas);
+app.use('/api/admin', rutasAdmin);
+app.use('/api/notificaciones', rutasNotificaciones);
 
 app.get('/api/health', (req, res) => {
-  const baseDatosConectada = mongoose.connection.readyState === 1;
+  const estadoMongoDB = mongoose.connection.readyState;
+  const conectado = estadoMongoDB === 1;
 
-  res.status(baseDatosConectada ? 200 : 503).json({
-    estado: baseDatosConectada ? 'activo' : 'base de datos no disponible',
-    baseDatos: baseDatosConectada ? 'conectada' : 'desconectada'
+  res.status(conectado ? 200 : 503).json({
+    status: conectado ? 'ok' : 'degraded',
+    server: 'running',
+    mongodb: {
+      status: estadosMongoDB[estadoMongoDB] || 'unknown',
+      connected: conectado
+    }
   });
 });
 
-async function iniciarServidor() {
-  await conectarBaseDatos();
+app.get('/login.html', (req, res) => {
+  res.redirect('/views/login.html');
+});
 
-  const servidor = app.listen(puerto, () => {
-    console.log(`Servidor activo en http://localhost:${puerto}`);
-  });
+app.get('/', (req, res) => {
+  res.redirect('/views/dashboard.html');
+});
 
-  const cerrar = async (senal) => {
-    servidor.close(async () => {
-      await desconectarBaseDatos();
-      console.log(`Servidor detenido por ${senal}`);
-      process.exit(0);
+app.use(express.static(frontendPath));
+
+app.listen(puerto, () => {
+  console.log(`Servidor Guildstrike listo en http://localhost:${puerto}`);
+  conectarMongoDB()
+    .then(() => {
+      console.log('Conexión a MongoDB Atlas establecida.');
+    })
+    .catch((error) => {
+      console.error(`MongoDB Atlas no está disponible: ${error.message}`);
     });
-  };
-
-  process.once('SIGINT', () => cerrar('SIGINT'));
-  process.once('SIGTERM', () => cerrar('SIGTERM'));
-}
-
-if (require.main === module) {
-  iniciarServidor().catch((error) => {
-    console.error('No fue posible iniciar el servidor:', error.message);
-    process.exit(1);
-  });
-}
-
-module.exports = app;
+});

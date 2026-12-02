@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="Sign in or create a Guildstrike account."
+    />
+    <title>Login — Guildstrike</title>
+    <link rel="stylesheet" href="../assets/css/login.css" />
+  </head>
+  <body>
+    <main class="auth-shell">
+      <section class="auth-panel" aria-labelledby="auth-heading">
+        <div class="auth-inner">
+          <a class="mobile-brand" href="#" aria-label="Guildstrike home">
+            <span class="brand-mark brand-mark-small" aria-hidden="true">G</span>
+            <span>Guildstrike</span>
+          </a>
+
+          <p class="eyebrow">Player access</p>
+          <h1 id="auth-heading">Enter the arena.</h1>
+          <p class="intro">
+            Sign in to manage your team, track tournaments, and prepare for
+            your next match.
+          </p>
+
+          <div class="auth-switcher">
+            <input
+              class="tab-control"
+              type="radio"
+              name="auth-mode"
+              id="login-tab"
+              checked
+            />
+            <input
+              class="tab-control"
+              type="radio"
+              name="auth-mode"
+              id="register-tab"
+            />
+
+            <div class="tabs" role="tablist" aria-label="Account access">
+              <label for="login-tab" role="tab">Login</label>
+              <label for="register-tab" role="tab">Register</label>
+            </div>
+
+            <form class="auth-form login-form" action="#" method="post">
+              <div class="field">
+                <label for="login-email">Email address</label>
+                <input
+                  id="login-email"
+                  name="email"
+                  type="email"
+                  placeholder="captain@guildstrike.gg"
+                  autocomplete="email"
+                  required
+                />
+              </div>
+
+              <div class="field">
+                <div class="field-heading">
+                  <label for="login-password">Password</label>
+                  <a href="#">Forgot password?</a>
+                </div>
+                <input
+                  id="login-password"
+                  name="password"
+                  type="password"
+                  placeholder="Enter your password"
+                  autocomplete="current-password"
+                  required
+                />
+              </div>
+
+              <label class="check-row">
+                <input type="checkbox" name="remember" />
+                <span>Keep me signed in</span>
+              </label>
+
+              <p class="auth-message" data-auth-message role="alert" aria-live="polite"></p>
+
+              <button class="primary-button" type="submit">
+                Login to dashboard
+                <span aria-hidden="true">→</span>
+              </button>
+
+              <p class="form-note">
+                New to Guildstrike?
+                <label for="register-tab">Create an account</label>
+              </p>
+            </form>
+
+            <form class="auth-form register-form" action="#" method="post">
+              <div class="field">
+                <label for="register-name">Display name</label>
+                <input
+                  id="register-name"
+                  name="display-name"
+                  type="text"
+                  placeholder="Jax Mercer"
+                  autocomplete="name"
+                  required
+                />
+              </div>
+
+              <div class="field">
+                <label for="register-email">Email address</label>
+                <input
+                  id="register-email"
+                  name="email"
+                  type="email"
+                  placeholder="captain@guildstrike.gg"
+                  autocomplete="email"
+                  required
+                />
+              </div>
+
+              <div class="field">
+                <label for="register-password">Password</label>
+                <input
+                  id="register-password"
+                  name="password"
+                  type="password"
+                  placeholder="Create a strong password"
+                  autocomplete="new-password"
+                  minlength="8"
+                  required
+                />
+              </div>
+
+              <label class="check-row">
+                <input type="checkbox" name="terms" required />
+                <span>I agree to the Terms of Service and Privacy Policy</span>
+              </label>
+
+              <p class="auth-message" data-auth-message role="alert" aria-live="polite"></p>
+
+              <button class="primary-button" type="submit">
+                Create account
+                <span aria-hidden="true">→</span>
+              </button>
+
+              <p class="form-note">
+                Already have an account?
+                <label for="login-tab">Sign in</label>
+              </p>
+            </form>
+          </div>
+
+          <p class="legal">© 2025 Guildstrike. All rights reserved.</p>
+        </div>
+      </section>
+
+      <aside class="brand-panel" aria-label="Guildstrike brand">
+        <div class="grid-lines" aria-hidden="true"></div>
+        <div class="brand-glow" aria-hidden="true"></div>
+
+        <div class="brand-content">
+          <div class="brand-mark" aria-hidden="true">G</div>
+          <p class="brand-kicker">Compete. Conquer. Repeat.</p>
+          <h2>Guildstrike</h2>
+          <p class="brand-copy">
+            Your competition hub for teams, tournaments, and every match that
+            matters.
+          </p>
+
+          <div class="color-system" aria-label="Guildstrike color palette">
+            <span class="swatch swatch-orange"></span>
+            <span class="swatch swatch-light"></span>
+            <span class="swatch swatch-gray"></span>
+            <span class="swatch swatch-black"></span>
+          </div>
+        </div>
+
+        <div class="panel-footer">
+          <span>GS / 01</span>
+          <span class="status"><i></i> Servers online</span>
+        </div>
+      </aside>
+    </main>
+    <script src="../assets/js/session.js" defer></script>
+    <script src="../controllers/auth.js" defer></script>
+  </body>
+</html>

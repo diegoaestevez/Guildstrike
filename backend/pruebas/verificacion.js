@@ -89,8 +89,21 @@ caso('V-01a', 'RF-01', 'Correcto', () => {
 });
 caso('V-01b', 'RF-01', 'Error', () => {
   const torneo = new TorneoDeLaPrueba('t1', 'Copa ITESO');
-  const rechazada = lanzaError(() => torneo.inscribirEquipo(crearEquipo('Alpha', 3)), 'debe tener entre 4 y 9 integrantes');
+  const rechazada = lanzaError(() => torneo.inscribirEquipo(crearEquipo('Alpha', 2)), 'debe tener entre 4 y 9 jugadores');
   return rechazada && torneo.equipos.length === 0;
+});
+caso('V-01c', 'RF-01', 'Correcto', () => {
+  const torneo = new TorneoDeLaPrueba('t1', 'Copa ITESO');
+  torneo.inscribirEquipo(crearEquipo('Alpha', 3));
+  return torneo.equipos.length === 1;
+});
+caso('V-01d', 'RF-01', 'Error', () => {
+  const equipo = crearEquipo('Alpha', 8);
+  const rechazada = lanzaError(
+    () => equipo.agregarIntegrante(new Integrante('extra', 'Extra', 'extra@correo.mx')),
+    'no puede exceder 9 jugadores'
+  );
+  return rechazada && equipo.integrantes.length === 8;
 });
 
 // RF-02: al cerrar inscripciones se genera la estructura de llaves.
@@ -231,7 +244,7 @@ caso('V-08b', 'RF-08', 'Error', () => {
 });
 
 // RF-14: el usuario ve los brackets con el nombre de cada equipo.
-caso('V-14a', 'RF-14', 'Correcto', () => crearEquipo('Alpha', 4).obtenerEtiquetaBracket() === 'Alpha (4 integrantes)');
+caso('V-14a', 'RF-14', 'Correcto', () => crearEquipo('Alpha', 4).obtenerEtiquetaBracket() === 'Alpha (5 jugadores)');
 
 // RF-15: el sistema conserva el historial de eventos de cada partida.
 caso('V-15a', 'RF-15', 'Correcto', () => {

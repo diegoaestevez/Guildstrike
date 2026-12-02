@@ -1,0 +1,358 @@
+<!-- figma:title Tournaments -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="../assets/js/theme.js"></script>
+    <meta
+      name="description"
+      content="Browse active Guildstrike esports tournaments."
+    />
+    <title>Tournaments — Guildstrike</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,700&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../assets/css/tournament.css" />
+    <link rel="stylesheet" href="../assets/css/theme.css" />
+  </head>
+  <body>
+    <input class="theme-input" type="checkbox" id="theme" aria-label="Toggle light theme" />
+
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="./dashboard.html" aria-label="Guildstrike home">
+          <span class="brand-mark" aria-hidden="true">G</span>
+        </a>
+
+        <nav class="main-nav" aria-label="Main navigation">
+          <a class="nav-link" href="./dashboard.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 10.5 12 3l9 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19.5v-9Z" />
+              <path d="M9 21v-7h6v7" />
+            </svg>
+            <span>Home</span>
+          </a>
+          <a class="nav-link active" href="./tournament.html" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z" />
+              <path d="M7 6H4v2a4 4 0 0 0 4 4m9-6h3v2a4 4 0 0 1-4 4" />
+            </svg>
+            <span>Tournaments</span>
+          </a>
+          <a class="nav-link" href="./team.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="9" cy="8" r="3" />
+              <circle cx="17" cy="9" r="2" />
+              <path d="M3 20v-1a6 6 0 0 1 12 0v1M15 15.5a4.5 4.5 0 0 1 6 4.25V20" />
+            </svg>
+            <span>Teams</span>
+          </a>
+          <a class="nav-link" href="./history.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3.5 12a8.5 8.5 0 1 0 2.49-6.01L3.5 8.5" />
+              <path d="M3.5 4v4.5H8M12 7.5V12l3 2" />
+            </svg>
+            <span>History</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="profile-card">
+            <div class="avatar" data-user-avatar><span></span></div>
+            <div class="profile-copy">
+              <strong data-user-name></strong>
+              <span data-user-role></span>
+            </div>
+          </div>
+          <div class="utility-row">
+            <a class="icon-button" href="./teamsettings.html" aria-label="Team settings">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06-2.83 2.83-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21h-4v-.08A1.7 1.7 0 0 0 8.95 19.4a1.7 1.7 0 0 0-1.88.34l-.06.06-2.83-2.83.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3v-4h.08A1.7 1.7 0 0 0 4.6 8.95a1.7 1.7 0 0 0-.34-1.88l-.06-.06 2.83-2.83.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1.03-1.56V3h4v.08A1.7 1.7 0 0 0 15.05 4.6a1.7 1.7 0 0 0 1.88-.34l.06-.06 2.83 2.83-.06.06A1.7 1.7 0 0 0 19.4 9c.23.62.83 1.03 1.49 1.03H21v4h-.08A1.7 1.7 0 0 0 19.4 15Z" />
+              </svg>
+            </a>
+            <button class="icon-button" type="button" data-logout aria-label="Log out" title="Log out">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M10 17l5-5-5-5M15 12H3M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+              </svg>
+            </button>
+            <label class="theme-switch" for="theme" title="Toggle light or dark mode" role="button">
+              <svg class="moon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 15.2A8.5 8.5 0 0 1 8.8 4a8.5 8.5 0 1 0 11.2 11.2Z" />
+              </svg>
+              <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="3.5" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42" />
+              </svg>
+            </label>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div class="header-brand">
+            <span class="mini-brand" aria-hidden="true">G</span>
+            <div>
+              <strong>Guildstrike</strong>
+              <span>Tournaments</span>
+            </div>
+          </div>
+          <label class="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="m16 16 4 4" />
+            </svg>
+            <input type="search" placeholder="Search tournaments, teams..." />
+          </label>
+          <div class="header-actions">
+            <label class="theme-switch mobile-theme" for="theme" title="Toggle light or dark mode" role="button">
+              <svg class="moon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 15.2A8.5 8.5 0 0 1 8.8 4a8.5 8.5 0 1 0 11.2 11.2Z" />
+              </svg>
+              <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="3.5" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42" />
+              </svg>
+            </label>
+            <button class="notification" type="button" aria-label="Notifications" data-notification-toggle>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" />
+              </svg>
+              <span></span>
+            </button>
+            <a class="primary-button" href="./team.html">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              Manage Teams
+            </a>
+          </div>
+        </header>
+
+        <section class="content tournament-page">
+          <header class="tournament-header">
+            <div>
+              <p class="eyebrow">Competition hub</p>
+              <h1>All Tournaments <span data-tournament-count>0</span></h1>
+              <p class="page-intro">Track every live bracket, upcoming registration, and team check-in.</p>
+            </div>
+            <div class="filter-row" aria-label="Tournament filters">
+              <button class="filter active" type="button">All</button>
+              <button class="filter" type="button">Live</button>
+              <button class="filter" type="button">Upcoming</button>
+            </div>
+          </header>
+
+          <form class="management-form" data-create-tournament-form hidden>
+            <label>
+              <span>Tournament name</span>
+              <input name="nombre" maxlength="60" placeholder="Enter a tournament name" required />
+            </label>
+            <label>
+              <span>Minimum roster size (including captain)</span>
+              <select name="tamanoMinimoEquipo" required>
+                <option value="4">4 players</option>
+                <option value="5">5 players</option>
+                <option value="6">6 players</option>
+                <option value="7">7 players</option>
+                <option value="8">8 players</option>
+                <option value="9">9 players</option>
+              </select>
+            </label>
+            <button type="submit">Create single-elimination tournament</button>
+            <p class="form-message" data-create-message role="status" aria-live="polite"></p>
+          </form>
+          <div class="registration-tools" data-registration-tools hidden>
+            <label>
+              <span>Choose your team to register</span>
+              <select data-registration-team required></select>
+            </label>
+            <p class="form-message" data-registration-message role="status" aria-live="polite"></p>
+          </div>
+
+          <section class="admin-panel" data-admin-panel hidden>
+            <header class="admin-panel-heading">
+              <div>
+                <p class="eyebrow">System controls</p>
+                <h2>Administration</h2>
+              </div>
+              <span>Discord webhook URL remains server-side</span>
+            </header>
+            <form class="admin-config-form" data-admin-config-form>
+              <label>
+                <span>Evidence time limit (minutes)</span>
+                <input name="limiteEvidenciaMinutos" type="number" min="1" max="1440" required />
+              </label>
+              <label>
+                <span>Maximum evidence size (bytes)</span>
+                <input name="tamanoMaximoEvidenciaBytes" type="number" min="1" max="5242880" required />
+              </label>
+              <fieldset>
+                <legend>Allowed evidence formats</legend>
+                <label><input type="checkbox" name="formatosEvidencia" value="image/png" /> PNG</label>
+                <label><input type="checkbox" name="formatosEvidencia" value="image/jpeg" /> JPG</label>
+              </fieldset>
+              <button type="submit">Save configuration</button>
+              <p class="form-message" data-admin-config-message role="status" aria-live="polite"></p>
+            </form>
+
+            <div class="admin-audit-grid">
+              <section>
+                <h3>Administrative activity</h3>
+                <div class="admin-record-list" data-admin-bitacora>
+                  <p class="admin-record-empty">Loading audit log…</p>
+                </div>
+              </section>
+              <section>
+                <h3>Discord delivery status</h3>
+                <div class="admin-record-list" data-admin-notificaciones>
+                  <p class="admin-record-empty">Loading notifications…</p>
+                </div>
+              </section>
+            </div>
+          </section>
+
+          <div class="tournament-list" data-tournament-list>
+            <article class="wide-card featured">
+              <div class="card-accent"></div>
+              <div class="tournament-identity">
+                <div class="game-icon valorant">V</div>
+                <div>
+                  <span class="status live"><i></i> Live</span>
+                  <div class="game-label">Valorant · 5v5</div>
+                  <h2>Ignition Series</h2>
+                  <p>EU Central · Upper bracket</p>
+                </div>
+              </div>
+              <div class="tournament-progress">
+                <div class="bracket-row"><span>Bracket progress</span><strong>Round 3 of 5</strong></div>
+                <div class="progress"><span style="width: 58%"></span></div>
+                <small>Next match today · 20:30 UTC</small>
+              </div>
+              <div class="tournament-stats">
+                <div><span>Prize pool</span><strong>$25,000</strong></div>
+                <div><span>Placement</span><strong>Top 16</strong></div>
+                <a href="./bracket.html" class="open-button" aria-label="Open Ignition Series">
+                  View tournament
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+                </a>
+              </div>
+            </article>
+
+            <article class="wide-card">
+              <div class="card-accent purple"></div>
+              <div class="tournament-identity">
+                <div class="game-icon apex">A</div>
+                <div>
+                  <span class="status upcoming">Upcoming</span>
+                  <div class="game-label">Apex Legends · Trios</div>
+                  <h2>Outlands Cup</h2>
+                  <p>North America · Open qualifier</p>
+                </div>
+              </div>
+              <div class="tournament-progress">
+                <div class="bracket-row"><span>Registration</span><strong>Closes in 2d</strong></div>
+                <div class="progress purple-bar"><span style="width: 76%"></span></div>
+                <small>48 of 64 teams registered</small>
+              </div>
+              <div class="tournament-stats">
+                <div><span>Prize pool</span><strong>$10,000</strong></div>
+                <div><span>Teams</span><strong>48 / 64</strong></div>
+                <a href="#" class="open-button" aria-label="Open Outlands Cup">
+                  View tournament
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+                </a>
+              </div>
+            </article>
+
+            <article class="wide-card">
+              <div class="card-accent blue"></div>
+              <div class="tournament-identity">
+                <div class="game-icon rocket">RL</div>
+                <div>
+                  <span class="status check-in">Check-in</span>
+                  <div class="game-label">Rocket League · 3v3</div>
+                  <h2>Velocity Masters</h2>
+                  <p>EU West · Swiss stage</p>
+                </div>
+              </div>
+              <div class="tournament-progress">
+                <div class="bracket-row"><span>Team check-in</span><strong>2 of 3 ready</strong></div>
+                <div class="progress blue-bar"><span style="width: 66%"></span></div>
+                <small>Check-in closes tomorrow · 16:00 UTC</small>
+              </div>
+              <div class="tournament-stats">
+                <div><span>Prize pool</span><strong>$7,500</strong></div>
+                <div><span>Starts</span><strong>Tomorrow</strong></div>
+                <a href="#" class="open-button" aria-label="Open Velocity Masters">
+                  View tournament
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+                </a>
+              </div>
+            </article>
+
+            <article class="wide-card">
+              <div class="card-accent green"></div>
+              <div class="tournament-identity">
+                <div class="game-icon cs">CS</div>
+                <div>
+                  <span class="status upcoming green-status">Registration</span>
+                  <div class="game-label">Counter-Strike 2 · 5v5</div>
+                  <h2>Foundry Open</h2>
+                  <p>Global · Double elimination</p>
+                </div>
+              </div>
+              <div class="tournament-progress">
+                <div class="bracket-row"><span>Registration</span><strong>Closes in 6d</strong></div>
+                <div class="progress green-bar"><span style="width: 41%"></span></div>
+                <small>26 of 64 teams registered</small>
+              </div>
+              <div class="tournament-stats">
+                <div><span>Prize pool</span><strong>$15,000</strong></div>
+                <div><span>Teams</span><strong>26 / 64</strong></div>
+                <a href="#" class="open-button" aria-label="Open Foundry Open">
+                  View tournament
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+                </a>
+              </div>
+            </article>
+
+            <article class="wide-card">
+              <div class="card-accent rose"></div>
+              <div class="tournament-identity">
+                <div class="game-icon siege">R6</div>
+                <div>
+                  <span class="status upcoming rose-status">Upcoming</span>
+                  <div class="game-label">Rainbow Six Siege · 5v5</div>
+                  <h2>Breach League</h2>
+                  <p>North America · Group stage</p>
+                </div>
+              </div>
+              <div class="tournament-progress">
+                <div class="bracket-row"><span>Registration</span><strong>Opens Friday</strong></div>
+                <div class="progress rose-bar"><span style="width: 18%"></span></div>
+                <small>Invitations now being distributed</small>
+              </div>
+              <div class="tournament-stats">
+                <div><span>Prize pool</span><strong>$12,000</strong></div>
+                <div><span>Starts</span><strong>In 12 days</strong></div>
+                <a href="#" class="open-button" aria-label="Open Breach League">
+                  View tournament
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7" /></svg>
+                </a>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script src="../assets/js/session.js" defer></script>
+    <script src="../assets/js/api-client.js" defer></script>
+    <script src="../controllers/notifications.js" defer></script>
+    <script src="../controllers/tournaments.js" defer></script>
+    <script src="../controllers/admin.js" defer></script>
+  </body>
+</html>

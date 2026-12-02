@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="../assets/js/theme.js"></script>
+    <meta
+      name="description"
+      content="Manage the Inferno X team name, roster, and team settings."
+    />
+    <title>Inferno X Settings — Guildstrike</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,700&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../assets/css/teamsettings.css" />
+    <link rel="stylesheet" href="../assets/css/theme.css" />
+  </head>
+  <body>
+    <input class="theme-input" type="checkbox" id="theme" aria-label="Toggle light theme" />
+
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Main navigation">
+        <a class="brand" href="./dashboard.html" aria-label="Guildstrike home">
+          <span class="brand-mark" aria-hidden="true">G</span>
+        </a>
+
+        <nav class="main-nav" aria-label="Main navigation">
+          <a class="nav-link" href="./dashboard.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 10.5 12 3l9 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19.5v-9Z" />
+              <path d="M9 21v-7h6v7" />
+            </svg>
+            <span>Home</span>
+          </a>
+          <a class="nav-link" href="./tournament.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z" />
+              <path d="M7 6H4v2a4 4 0 0 0 4 4m9-6h3v2a4 4 0 0 1-4 4" />
+            </svg>
+            <span>Tournaments</span>
+          </a>
+          <a class="nav-link active" href="./team.html" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="9" cy="8" r="3" />
+              <circle cx="17" cy="9" r="2" />
+              <path d="M3 20v-1a6 6 0 0 1 12 0v1M15 15.5a4.5 4.5 0 0 1 6 4.25V20" />
+            </svg>
+            <span>Teams</span>
+          </a>
+          <a class="nav-link" href="./history.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3.5 12a8.5 8.5 0 1 0 2.49-6.01L3.5 8.5" />
+              <path d="M3.5 4v4.5H8M12 7.5V12l3 2" />
+            </svg>
+            <span>History</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="profile-card">
+            <span class="avatar" data-settings-avatar><i></i></span>
+            <span class="profile-copy">
+              <strong data-settings-user-name></strong>
+              <small data-settings-user-role></small>
+            </span>
+          </div>
+          <a class="settings-link" data-settings-sidebar-link href="./teamsettings.html" aria-label="Team settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3A1.7 1.7 0 0 0 10 3V2.8h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z" />
+            </svg>
+          </a>
+          <button class="settings-link" type="button" data-settings-logout aria-label="Log out" title="Log out">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M10 17l5-5-5-5M15 12H3M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+            </svg>
+          </button>
+          <label class="theme-switch" for="theme" title="Toggle light or dark mode" role="button">
+            <svg class="moon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 15.2A8.5 8.5 0 0 1 8.8 4a8.5 8.5 0 1 0 11.2 11.2Z" />
+            </svg>
+            <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="3.5" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l-1.42-1.42M17.65 6.35l1.42-1.42" />
+            </svg>
+          </label>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div class="header-brand">
+            <span class="mini-brand" aria-hidden="true">G</span>
+            <div>
+              <strong>Guildstrike</strong>
+              <span>Team settings</span>
+            </div>
+          </div>
+
+          <label class="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-4-4" />
+            </svg>
+            <input type="search" placeholder="Search tournaments, teams..." />
+          </label>
+
+          <div class="header-actions">
+            <label class="theme-switch mobile-theme" for="theme" title="Toggle light or dark mode" role="button">
+              <svg class="moon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 15.2A8.5 8.5 0 0 1 8.8 4a8.5 8.5 0 1 0 11.2 11.2Z" />
+              </svg>
+              <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="3.5" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l-1.42-1.42M17.65 6.35l-1.42 1.42" />
+              </svg>
+            </label>
+            <button class="notification" type="button" aria-label="Notifications" data-notification-toggle>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+                <path d="M10 21h4" />
+              </svg>
+              <span></span>
+            </button>
+            <a class="primary-button" href="./team.html">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+              Manage Teams
+            </a>
+          </div>
+        </header>
+
+        <section class="content">
+          <nav class="breadcrumbs" aria-label="Breadcrumb">
+            <a href="./team.html">Your teams</a>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+            <span>Inferno X</span>
+          </nav>
+
+          <div class="page-header">
+            <div class="team-identity">
+              <span class="team-crest">IX</span>
+              <div>
+                <p class="eyebrow">Captain controls</p>
+                <h1>Team settings: <span data-team-name-heading>Inferno X</span></h1>
+                <p>Manage your team identity and active Valorant roster.</p>
+              </div>
+            </div>
+            <span class="captain-badge">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="m4 8 4 4 4-7 4 7 4-4-2 10H6Z" />
+              </svg>
+              Captain access
+            </span>
+          </div>
+
+          <div class="settings-layout">
+            <div class="settings-main">
+              <section class="panel" aria-labelledby="identity-heading">
+                <div class="panel-heading">
+                  <div>
+                    <p class="section-number">01</p>
+                    <h2 id="identity-heading">Team identity</h2>
+                  </div>
+                  <span>Last edited 2 days ago</span>
+                </div>
+
+                <form class="team-form" data-team-form>
+                  <label class="field">
+                    <span>Team name</span>
+                    <input type="text" name="team-name" value="Inferno X" maxlength="40" required />
+                    <small>Displayed on tournaments, brackets and match cards.</small>
+                  </label>
+                  <div class="locked-field">
+                    <span>Enrolled game</span>
+                    <div>
+                      <b class="game-mark">V</b>
+                      <strong>Valorant</strong>
+                      <small>5v5</small>
+                    </div>
+                  </div>
+                  <div class="form-actions">
+                    <a href="./team.html">Cancel</a>
+                    <button type="submit">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 12.5 9.5 17 19 7.5" />
+                      </svg>
+                      Save changes
+                    </button>
+                  </div>
+                </form>
+              </section>
+
+              <section class="panel roster-panel" aria-labelledby="roster-heading">
+                <div class="panel-heading">
+                  <div>
+                    <p class="section-number">02</p>
+                    <h2 id="roster-heading">Active roster <em data-roster-count>0</em></h2>
+                  </div>
+                  <a class="invite-button" href="#add-member-form">
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 5v14M5 12h14" />
+                    </svg>
+                    Invite player
+                  </a>
+                </div>
+
+                <form class="member-form" id="add-member-form" data-add-member-form>
+                  <label>
+                    <span>Registered account email</span>
+                    <input name="correo" type="email" autocomplete="email" required />
+                  </label>
+                  <button type="submit">Send invitation</button>
+                </form>
+                <p class="form-message" data-team-message role="status" aria-live="polite"></p>
+
+                <div class="roster-list" data-roster-list>
+                  <article class="player-row captain-row">
+                    <span class="player-avatar captain-avatar">JM<i></i></span>
+                    <div class="player-details">
+                      <strong>Jax Mercer</strong>
+                      <span>jaxm#1024</span>
+                    </div>
+                    <span class="player-role">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m4 8 4 4 4-7 4 7 4-4-2 10H6Z" />
+                      </svg>
+                      Captain
+                    </span>
+                    <span class="joined">Owner</span>
+                    <button class="locked-action" type="button" disabled aria-label="The captain cannot be removed">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="5" y="10" width="14" height="10" rx="1" />
+                        <path d="M8 10V7a4 4 0 0 1 8 0v3" />
+                      </svg>
+                    </button>
+                  </article>
+
+                  <input class="remove-toggle" type="checkbox" id="remove-ak" />
+                  <article class="player-row player-ak">
+                    <span class="player-avatar purple">AK<i></i></span>
+                    <div class="player-details">
+                      <strong>Aria Knox</strong>
+                      <span>ariak#7712</span>
+                    </div>
+                    <span class="player-role member-role">Duelist</span>
+                    <span class="joined">Joined Jan 12</span>
+                    <label class="remove-button" for="remove-ak" aria-label="Remove Aria Knox">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
+                      </svg>
+                    </label>
+                  </article>
+
+                  <input class="remove-toggle" type="checkbox" id="remove-rs" />
+                  <article class="player-row player-rs">
+                    <span class="player-avatar blue">RS<i></i></span>
+                    <div class="player-details">
+                      <strong>Ren Sato</strong>
+                      <span>rens#4408</span>
+                    </div>
+                    <span class="player-role member-role">Initiator</span>
+                    <span class="joined">Joined Jan 18</span>
+                    <label class="remove-button" for="remove-rs" aria-label="Remove Ren Sato">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
+                      </svg>
+                    </label>
+                  </article>
+
+                  <input class="remove-toggle" type="checkbox" id="remove-nl" />
+                  <article class="player-row player-nl">
+                    <span class="player-avatar green">NL<i></i></span>
+                    <div class="player-details">
+                      <strong>Nico Lane</strong>
+                      <span>nicol#0091</span>
+                    </div>
+                    <span class="player-role member-role">Controller</span>
+                    <span class="joined">Joined Feb 03</span>
+                    <label class="remove-button" for="remove-nl" aria-label="Remove Nico Lane">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
+                      </svg>
+                    </label>
+                  </article>
+
+                  <input class="remove-toggle" type="checkbox" id="remove-mv" />
+                  <article class="player-row player-mv">
+                    <span class="player-avatar gold">MV<i class="offline"></i></span>
+                    <div class="player-details">
+                      <strong>Mara Vale</strong>
+                      <span>marav#3018</span>
+                    </div>
+                    <span class="player-role member-role">Sentinel</span>
+                    <span class="joined">Joined Feb 08</span>
+                    <label class="remove-button" for="remove-mv" aria-label="Remove Mara Vale">
+                      <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
+                      </svg>
+                    </label>
+                  </article>
+                </div>
+                <p class="remove-note">Removing a player updates the saved team roster.</p>
+              </section>
+            </div>
+
+            <aside class="settings-aside">
+              <section class="status-card">
+                <p class="eyebrow">Roster status</p>
+                <h2>Competition ready</h2>
+                <div class="readiness">
+                  <span><i></i><span data-roster-summary>0 / 9 players</span></span>
+                  <strong data-roster-percent>0%</strong>
+                </div>
+                <div class="progress"><span data-roster-progress></span></div>
+                <dl>
+                <div><dt>Captain</dt><dd data-team-captain></dd></div>
+                <div><dt>Game</dt><dd data-team-game></dd></div>
+                <div><dt>Created</dt><dd data-team-created></dd></div>
+                </dl>
+              </section>
+
+              <section class="danger-card">
+                <span class="danger-icon">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 9v4m0 4h.01M10.3 3.7 2.6 17a2 2 0 0 0 1.7 3h15.4a2 2 0 0 0 1.7-3L13.7 3.7a2 2 0 0 0-3.4 0Z" />
+                  </svg>
+                </span>
+                <div>
+                  <p class="eyebrow">Danger zone</p>
+                  <h2>Disband team</h2>
+                  <p>This permanently removes <span data-danger-team-name>Inferno X</span> from Guildstrike competitions.</p>
+                </div>
+                <a href="#confirm-disband">Review disbanding</a>
+              </section>
+            </aside>
+          </div>
+
+          <section class="confirm-dialog" id="confirm-disband" aria-labelledby="confirm-title">
+            <a class="dialog-backdrop" href="#" aria-label="Cancel disbanding"></a>
+            <div class="dialog-card" role="dialog" aria-modal="true">
+              <span class="dialog-icon">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M4 7h16M9 7V4h6v3m3 0-1 13H7L6 7m4 4v5m4-5v5" />
+                </svg>
+              </span>
+              <p class="eyebrow">Permanent action</p>
+              <h2 id="confirm-title">Disband <span data-danger-team-name-dialog>Inferno X</span>?</h2>
+              <p>This action cannot be undone. Every player will lose access to the team.</p>
+              <p class="dialog-error" data-disband-message role="alert" aria-live="polite"></p>
+              <div>
+                <a href="#">Cancel</a>
+                <button class="confirm-danger" type="button" data-disband-team>Disband team</button>
+              </div>
+            </div>
+          </section>
+        </section>
+      </main>
+    </div>
+    <script src="../assets/js/session.js" defer></script>
+    <script src="../assets/js/api-client.js" defer></script>
+    <script src="../controllers/notifications.js" defer></script>
+    <script src="../controllers/teamsettings.js" defer></script>
+  </body>
+</html>

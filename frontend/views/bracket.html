@@ -1,0 +1,259 @@
+<!-- figma:title Tournament Bracket -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="../assets/js/theme.js"></script>
+    <meta name="description" content="Guildstrike tournament bracket and fixture results." />
+    <title>Tournament Bracket — Guildstrike</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../assets/css/bracket.css" />
+    <link rel="stylesheet" href="../assets/css/partidas.css" />
+    <link rel="stylesheet" href="../assets/css/theme.css" />
+  </head>
+  <body>
+    <input class="theme-input" type="checkbox" id="theme" aria-label="Toggle light theme" />
+
+    <aside class="sidebar">
+      <a class="brand" href="./dashboard.html" aria-label="Guildstrike home">
+        <span class="brand-mark" aria-hidden="true">G</span>
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a class="nav-link" href="./dashboard.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 10.5 12 3l9 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19.5v-9Z" />
+            <path d="M9 21v-7h6v7" />
+          </svg>
+          <span>Home</span>
+        </a>
+        <a
+          class="nav-link active"
+          href="./tournament.html"
+          aria-current="page"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z" />
+            <path d="M7 6H4v2a4 4 0 0 0 4 4m9-6h3v2a4 4 0 0 1-4 4" />
+          </svg>
+          <span>Tournaments</span>
+        </a>
+        <a class="nav-link" href="./team.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="9" cy="8" r="3" />
+            <circle cx="17" cy="9" r="2" />
+            <path d="M3 20v-1a6 6 0 0 1 12 0v1M15 15.5a4.5 4.5 0 0 1 6 4.25V20" />
+          </svg>
+          <span>Teams</span>
+        </a>
+        <a class="nav-link" href="./history.html">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3.5 12a8.5 8.5 0 1 0 2.49-6.01L3.5 8.5" />
+            <path d="M3.5 4v4.5H8M12 7.5V12l3 2" />
+          </svg>
+          <span>History</span>
+        </a>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="profile" aria-label="Jax Mercer">JM</div>
+        <a class="settings-link" href="./teamsettings.html" aria-label="Team settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3A1.7 1.7 0 0 0 10 3V2.8h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z" />
+          </svg>
+        </a>
+        <label class="theme-switch" for="theme" title="Toggle light or dark mode" role="button">
+          <svg class="moon" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M20 15.2A8.5 8.5 0 0 1 8.8 4a8.5 8.5 0 1 0 11.2 11.2Z" />
+          </svg>
+          <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="3.5" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l-1.42-1.42M17.65 6.35l-1.42 1.42" />
+          </svg>
+        </label>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <div class="header-brand">
+          <span class="mini-brand" aria-hidden="true">G</span>
+          <div>
+            <strong>Guildstrike</strong>
+            <span>Tournaments</span>
+          </div>
+        </div>
+        <label class="search">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5" />
+            <path d="m16 16 4 4" />
+          </svg>
+          <input type="search" placeholder="Search tournaments, teams..." />
+        </label>
+        <div class="header-actions">
+          <label class="theme-switch mobile-theme" for="theme" title="Toggle light or dark mode" role="button">
+            <svg class="moon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 15.2A8.5 8.5 0 0 1 8.8 4a8.5 8.5 0 1 0 11.2 11.2Z" />
+            </svg>
+            <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="3.5" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l-1.42-1.42M17.65 6.35l-1.42-1.42" />
+            </svg>
+          </label>
+          <button class="notification" type="button" aria-label="Notifications" data-notification-toggle>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9ZM10 21h4" />
+            </svg>
+            <span></span>
+          </button>
+          <a class="primary-button" href="./team.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+            Manage Teams
+          </a>
+        </div>
+      </header>
+
+      <section class="content">
+        <header class="page-header">
+          <div>
+            <p class="eyebrow" data-bracket-eyebrow>Tournament bracket</p>
+            <h1 data-bracket-title>Tournament Bracket</h1>
+            <p class="page-intro" data-bracket-description>Loading tournament bracket…</p>
+          </div>
+          <p class="scroll-note">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 12h8M13 9l3 3-3 3M11 5 8 2 5 5M8 2v20M13 19l3 3 3-3" />
+            </svg>
+            Scroll to explore bracket
+          </p>
+        </header>
+
+        <div
+          class="bracket-frame"
+          data-bracket-frame
+          tabindex="0"
+          role="region"
+          aria-label="Tournament bracket. Scroll horizontally and vertically to view all fixtures."
+        >
+          <div class="bracket" data-bracket>
+            <section class="round round-1" aria-labelledby="quarterfinal-title">
+              <h2 class="round-title" id="quarterfinal-title">
+                Quarterfinals <span>Best of 3</span>
+              </h2>
+              <div class="matches">
+                <article class="match">
+                  <p class="fixture">Fixture 01</p>
+                  <div class="match-card">
+                    <div class="team winner">
+                      <span class="team-name">Inferno X</span><span class="score">2</span>
+                    </div>
+                    <div class="team">
+                      <span class="team-name">Rift Guard</span><span class="score">0</span>
+                    </div>
+                  </div>
+                </article>
+                <article class="match">
+                  <p class="fixture">Fixture 02</p>
+                  <div class="match-card">
+                    <div class="team">
+                      <span class="team-name">Nova Core</span><span class="score">1</span>
+                    </div>
+                    <div class="team winner">
+                      <span class="team-name">Void Runners</span><span class="score">2</span>
+                    </div>
+                  </div>
+                </article>
+                <article class="match">
+                  <p class="fixture">Fixture 03</p>
+                  <div class="match-card">
+                    <div class="team winner">
+                      <span class="team-name">Apex Unit</span><span class="score">2</span>
+                    </div>
+                    <div class="team">
+                      <span class="team-name">Signal Black</span><span class="score">1</span>
+                    </div>
+                  </div>
+                </article>
+                <article class="match">
+                  <p class="fixture">Fixture 04</p>
+                  <div class="match-card">
+                    <div class="team">
+                      <span class="team-name">Night Raiders</span><span class="score">0</span>
+                    </div>
+                    <div class="team winner">
+                      <span class="team-name">Static Crown</span><span class="score">2</span>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            </section>
+
+            <section class="round round-2" aria-labelledby="semifinal-title">
+              <h2 class="round-title" id="semifinal-title">Semifinals <span>Best of 3</span></h2>
+              <div class="matches">
+                <article class="match">
+                  <p class="fixture">Fixture 05</p>
+                  <div class="match-card">
+                    <div class="team winner">
+                      <span class="team-name">Inferno X</span><span class="score">2</span>
+                    </div>
+                    <div class="team">
+                      <span class="team-name">Void Runners</span><span class="score">1</span>
+                    </div>
+                  </div>
+                </article>
+                <article class="match">
+                  <p class="fixture">Fixture 06</p>
+                  <div class="match-card">
+                    <div class="team">
+                      <span class="team-name">Apex Unit</span><span class="score">1</span>
+                    </div>
+                    <div class="team winner">
+                      <span class="team-name">Static Crown</span><span class="score">2</span>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            </section>
+
+            <section class="round round-3" aria-labelledby="final-title">
+              <h2 class="round-title" id="final-title">Grand Final <span>Best of 5</span></h2>
+              <div class="matches">
+                <article class="match">
+                  <p class="fixture">Fixture 07</p>
+                  <div class="match-card">
+                    <div class="team winner">
+                      <span class="team-name">Inferno X</span><span class="score">3</span>
+                    </div>
+                    <div class="team">
+                      <span class="team-name">Static Crown</span><span class="score">2</span>
+                    </div>
+                  </div>
+                </article>
+              </div>
+            </section>
+
+            <aside class="champion" aria-label="Tournament champion">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z" />
+                <path d="M7 6H4v2a4 4 0 0 0 4 4m9-6h3v2a4 4 0 0 1-4 4" />
+              </svg>
+              <span>Champion</span>
+              <strong>Inferno X</strong>
+            </aside>
+          </div>
+        </div>
+      </section>
+    </main>
+    <script src="../assets/js/session.js" defer></script>
+    <script src="../assets/js/api-client.js" defer></script>
+    <script src="../controllers/notifications.js" defer></script>
+    <script src="../controllers/partidas.js" defer></script>
+    <script src="../controllers/bracket.js" defer></script>
+  </body>
+</html>

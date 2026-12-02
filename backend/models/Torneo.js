@@ -22,7 +22,7 @@ class Torneo {
       throw new Error('El torneo no acepta inscripciones');
     }
     if (!equipo.esValido()) {
-      throw new Error('El equipo debe tener entre 4 y 9 integrantes');
+      throw new Error('El equipo debe tener entre 4 y 9 jugadores incluyendo al capitán');
     }
     if (this.equipos.some((inscrito) => inscrito.id === equipo.id)) {
       throw new Error('El equipo ya está inscrito');

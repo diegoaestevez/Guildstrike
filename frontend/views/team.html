@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <script src="../assets/js/theme.js"></script>
+    <meta
+      name="description"
+      content="View the Guildstrike teams you captain and compete with."
+    />
+    <title>Your Teams — Guildstrike</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;0,900;1,700&family=Inter:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="../assets/css/team.css" />
+    <link rel="stylesheet" href="../assets/css/theme.css" />
+  </head>
+  <body>
+    <input class="theme-input" type="checkbox" id="theme" aria-label="Toggle light theme" />
+
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Main navigation">
+        <a class="brand" href="./dashboard.html" aria-label="Guildstrike home">
+          <span class="brand-mark" aria-hidden="true">G</span>
+        </a>
+
+        <nav class="main-nav" aria-label="Main navigation">
+          <a class="nav-link" href="./dashboard.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 10.5 12 3l9 7.5v9a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 19.5v-9Z" />
+              <path d="M9 21v-7h6v7" />
+            </svg>
+            <span>Home</span>
+          </a>
+          <a class="nav-link" href="./tournament.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z" />
+              <path d="M7 6H4v2a4 4 0 0 0 4 4m9-6h3v2a4 4 0 0 1-4 4" />
+            </svg>
+            <span>Tournaments</span>
+          </a>
+          <a class="nav-link active" href="./team.html" aria-current="page">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="9" cy="8" r="3" />
+              <circle cx="17" cy="9" r="2" />
+              <path d="M3 20v-1a6 6 0 0 1 12 0v1M15 15.5a4.5 4.5 0 0 1 6 4.25V20" />
+            </svg>
+            <span>Teams</span>
+          </a>
+          <a class="nav-link" href="./history.html">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3.5 12a8.5 8.5 0 1 0 2.49-6.01L3.5 8.5" />
+              <path d="M3.5 4v4.5H8M12 7.5V12l3 2" />
+            </svg>
+            <span>History</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="profile-card">
+            <span class="avatar" data-team-avatar><i></i></span>
+            <span class="profile-copy">
+              <strong data-team-user-name></strong>
+              <small data-team-user-role></small>
+            </span>
+          </div>
+          <a class="settings-link" data-team-settings href="./teamsettings.html" aria-label="Team settings">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1-2.8 2.8-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.6v.2h-4V21a1.7 1.7 0 0 0-1-1.6 1.7 1.7 0 0 0-1.9.3l-.1.1L4.2 17l.1-.1a1.7 1.7 0 0 0 .3-1.9A1.7 1.7 0 0 0 3 14H2.8v-4H3a1.7 1.7 0 0 0 1.6-1 1.7 1.7 0 0 0-.3-1.9L4.2 7 7 4.2l.1.1a1.7 1.7 0 0 0 1.9.3A1.7 1.7 0 0 0 10 3V2.8h4V3a1.7 1.7 0 0 0 1 1.6 1.7 1.7 0 0 0 1.9-.3l.1-.1L19.8 7l-.1.1a1.7 1.7 0 0 0-.3 1.9 1.7 1.7 0 0 0 1.6 1h.2v4H21a1.7 1.7 0 0 0-1.6 1Z" />
+            </svg>
+          </a>
+          <button class="settings-link" type="button" data-team-logout aria-label="Log out" title="Log out">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M10 17l5-5-5-5M15 12H3M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6" />
+            </svg>
+          </button>
+          <label class="theme-switch" for="theme" title="Toggle light or dark mode" role="button">
+            <svg class="moon" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M20 15.2A8.5 8.5 0 0 1 8.8 4a8.5 8.5 0 1 0 11.2 11.2Z" />
+            </svg>
+            <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="12" cy="12" r="3.5" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42" />
+            </svg>
+          </label>
+        </div>
+      </aside>
+
+      <main class="main">
+        <header class="topbar">
+          <div class="header-brand">
+            <span class="mini-brand" aria-hidden="true">G</span>
+            <div>
+              <strong>Guildstrike</strong>
+              <span>Teams</span>
+            </div>
+          </div>
+
+          <label class="search">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-4-4" />
+            </svg>
+            <input type="search" placeholder="Search tournaments, teams..." />
+          </label>
+
+          <div class="header-actions">
+            <label class="theme-switch mobile-theme" for="theme" title="Toggle light or dark mode" role="button">
+              <svg class="moon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M20 15.2A8.5 8.5 0 0 1 8.8 4a8.5 8.5 0 1 0 11.2 11.2Z" />
+              </svg>
+              <svg class="sun" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="3.5" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l-1.42-1.42M17.65 6.35l1.42-1.42" />
+              </svg>
+            </label>
+            <button class="notification" type="button" aria-label="Notifications" data-notification-toggle>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+                <path d="M10 21h4" />
+              </svg>
+              <span></span>
+            </button>
+            <a class="primary-button" href="./team.html">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              Manage Teams
+            </a>
+          </div>
+        </header>
+
+        <section class="content">
+          <div class="page-header">
+            <div>
+              <p class="eyebrow">Your competitive circle</p>
+              <h1>Your teams <span data-team-count>0</span></h1>
+              <p class="page-intro">
+                The squads you lead and the teams you compete alongside.
+              </p>
+            </div>
+            <div class="summary" aria-label="Team summary">
+              <div><strong data-owned-count>0</strong><span>Captain</span></div>
+              <div><strong data-member-count>0</strong><span>Members</span></div>
+            </div>
+            <button class="create-team-action" type="button" data-create-team-trigger hidden>Create new team</button>
+          </div>
+
+          <p class="form-message team-create-status" data-team-create-status role="status" aria-live="polite"></p>
+          <form class="management-form" data-create-team-form hidden>
+            <label>
+              <span>Team name</span>
+              <input name="nombre" maxlength="40" placeholder="Enter a team name" required />
+            </label>
+            <label>
+              <span>Game</span>
+              <select name="juego">
+                <option>Valorant</option>
+                <option>Apex Legends</option>
+                <option>Rocket League</option>
+                <option>Counter-Strike 2</option>
+                <option>Rainbow Six Siege</option>
+                <option>Fortnite</option>
+              </select>
+            </label>
+            <label>
+              <span>Team size (including captain)</span>
+              <select name="tamanoEquipo" required>
+                <option value="4">4 players</option>
+                <option value="5">5 players</option>
+                <option value="6">6 players</option>
+                <option value="7">7 players</option>
+                <option value="8">8 players</option>
+                <option value="9">9 players</option>
+              </select>
+            </label>
+            <label class="roster-field">
+              <span>Invitees (one registered account email per line)</span>
+              <textarea name="invitados" rows="4" placeholder="aria@example.com&#10;ren@example.com&#10;nico@example.com" required></textarea>
+            </label>
+            <button type="submit">Create Team</button>
+            <p class="form-message" data-team-message role="status" aria-live="polite"></p>
+          </form>
+
+          <div class="team-grid" data-team-grid hidden>
+            <article class="team-card captain-card">
+              <div class="card-accent orange"></div>
+              <div class="card-top">
+                <div class="team-crest crest-orange">IX</div>
+                <span class="role captain">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m4 8 4 4 4-7 4 7 4-4-2 10H6Z" />
+                  </svg>
+                  Captain
+                </span>
+              </div>
+              <p class="team-label">Primary roster</p>
+              <h2>Inferno X</h2>
+              <div class="game-row">
+                <span class="game-mark valorant">V</span>
+                <div>
+                  <small>Enrolled game</small>
+                  <strong>Valorant</strong>
+                </div>
+                <span class="format">5v5</span>
+              </div>
+              <div class="card-footer">
+                <div class="members">
+                  <span>JM</span><span>AK</span><span>RS</span><span>NL</span><span>+1</span>
+                </div>
+                <a href="./teamsettings.html" aria-label="Open Inferno X team">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+                </a>
+              </div>
+            </article>
+
+            <article class="team-card">
+              <div class="card-accent purple"></div>
+              <div class="card-top">
+                <div class="team-crest crest-purple">NR</div>
+                <span class="role member">Member</span>
+              </div>
+              <p class="team-label">Ranked roster</p>
+              <h2>Night Raiders</h2>
+              <div class="game-row">
+                <span class="game-mark apex">A</span>
+                <div>
+                  <small>Enrolled game</small>
+                  <strong>Apex Legends</strong>
+                </div>
+                <span class="format">Trios</span>
+              </div>
+              <div class="card-footer">
+                <div class="members">
+                  <span>KO</span><span>JM</span><span>LE</span>
+                </div>
+                <a href="#" aria-label="Open Night Raiders team">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+                </a>
+              </div>
+            </article>
+
+            <article class="team-card">
+              <div class="card-accent blue"></div>
+              <div class="card-top">
+                <div class="team-crest crest-blue">VV</div>
+                <span class="role member">Member</span>
+              </div>
+              <p class="team-label">Championship roster</p>
+              <h2>Volt Velocity</h2>
+              <div class="game-row">
+                <span class="game-mark rocket">RL</span>
+                <div>
+                  <small>Enrolled game</small>
+                  <strong>Rocket League</strong>
+                </div>
+                <span class="format">3v3</span>
+              </div>
+              <div class="card-footer">
+                <div class="members">
+                  <span>TP</span><span>JM</span><span>MO</span>
+                </div>
+                <a href="#" aria-label="Open Volt Velocity team">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+                </a>
+              </div>
+            </article>
+
+            <article class="team-card captain-card">
+              <div class="card-accent green"></div>
+              <div class="card-top">
+                <div class="team-crest crest-green">FB</div>
+                <span class="role captain">
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m4 8 4 4 4-7 4 7 4-4-2 10H6Z" />
+                  </svg>
+                  Captain
+                </span>
+              </div>
+              <p class="team-label">Open circuit roster</p>
+              <h2>Foundry Black</h2>
+              <div class="game-row">
+                <span class="game-mark cs">CS</span>
+                <div>
+                  <small>Enrolled game</small>
+                  <strong>Counter-Strike 2</strong>
+                </div>
+                <span class="format">5v5</span>
+              </div>
+              <div class="card-footer">
+                <div class="members">
+                  <span>JM</span><span>DP</span><span>KT</span><span>SV</span><span>+1</span>
+                </div>
+                <a href="#" aria-label="Open Foundry Black team">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+                </a>
+              </div>
+            </article>
+
+            <article class="team-card">
+              <div class="card-accent rose"></div>
+              <div class="card-top">
+                <div class="team-crest crest-rose">B7</div>
+                <span class="role member">Member</span>
+              </div>
+              <p class="team-label">League roster</p>
+              <h2>Breach Seven</h2>
+              <div class="game-row">
+                <span class="game-mark siege">R6</span>
+                <div>
+                  <small>Enrolled game</small>
+                  <strong>Rainbow Six Siege</strong>
+                </div>
+                <span class="format">5v5</span>
+              </div>
+              <div class="card-footer">
+                <div class="members">
+                  <span>SE</span><span>BX</span><span>JM</span><span>+2</span>
+                </div>
+                <a href="#" aria-label="Open Breach Seven team">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+                </a>
+              </div>
+            </article>
+
+            <article class="team-card">
+              <div class="card-accent gold"></div>
+              <div class="card-top">
+                <div class="team-crest crest-gold">DS</div>
+                <span class="role member">Member</span>
+              </div>
+              <p class="team-label">Weekend roster</p>
+              <h2>Drop Squad</h2>
+              <div class="game-row">
+                <span class="game-mark fortnite">FN</span>
+                <div>
+                  <small>Enrolled game</small>
+                  <strong>Fortnite</strong>
+                </div>
+                <span class="format">Squads</span>
+              </div>
+              <div class="card-footer">
+                <div class="members">
+                  <span>AC</span><span>JM</span><span>QZ</span><span>PB</span>
+                </div>
+                <a href="#" aria-label="Open Drop Squad team">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6" /></svg>
+                </a>
+              </div>
+            </article>
+          </div>
+        </section>
+      </main>
+    </div>
+    <script src="../assets/js/session.js" defer></script>
+    <script src="../assets/js/api-client.js" defer></script>
+    <script src="../controllers/notifications.js" defer></script>
+    <script src="../controllers/teams.js" defer></script>
+  </body>
+</html>

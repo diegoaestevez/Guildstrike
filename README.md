@@ -71,5 +71,3 @@ Guildstrike/
         ├── dashboard_admin.html
         └── brackets.html
 ```
-
-# Funcionamiento
